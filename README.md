@@ -3,7 +3,7 @@
 **Statistical Reliability Infrastructure for India's Multilingual AI Ecosystem**  
 *Sarvam AI Year-End Hackathon 2026 — Open Initiative (Day 1 Milestone)*
 
-> **Status:** Day 1 engineering foundation complete (verified Sarvam Prism Decisions API contract, repaired pilot scaffold, bounded client, strict probability validator, 4-language scenario demo, and deterministic offline tests). **No live API calls or benchmark runs have been executed yet** — see [Current Status & Blockers](#current-status--blockers).
+> **Status:** Day 1 engineering milestone **and single-call live Sarvam Prism verification complete**. One authenticated Kannada (`kn-IN`) `POST /v2/systemone` call succeeded (`HTTP 200`, `0.3273 s`, `403` input tokens / `0` output tokens, validated 18-option probability distribution matching `confidence` exactly). This is a qualitative integration check (`UNCERTIFIED_PRELIMINARY_BASELINE`, `certified=False`) — no benchmark or statistical certification runs have been executed yet. See [Verified Day 1 Live Inference Evidence](#verified-day-1-live-inference-evidence) and [`docs/PRISM_API_EVIDENCE.md`](docs/PRISM_API_EVIDENCE.md).
 
 ## Project Objective
 
@@ -138,6 +138,25 @@ PYTHONPATH=src python3 -m conformaindic.demo \
 
 Immediately record `balance-after` from the Sarvam/Indus dashboard to confirm actual debit is `<= 5 credits`. Note that `results/live_*.json` is gitignored by default.
 
+## Verified Day 1 Live Inference Evidence
+
+One authorized live call (`demo-kn-01`, Kannada `kn-IN`, 18 MASSIVE 1.1 scenarios, 0 retries) succeeded against `POST https://api.sarvam.ai/v2/systemone` using `sarvam-prism`:
+
+| Metric | Observed Value |
+|---|---|
+| HTTP Status / Latency | `200 OK` / `0.3273 s` |
+| Request ID (`x-request-id`) | `20261225_484b49a0-d955-4703-981e-6bed2df579b8` |
+| Token Usage | `input_tokens = 403`, `output_tokens = 0` |
+| Estimated Cost (`₹4.00 / 1M` input tokens, excl. GST) | `₹0.001612` |
+| Winner / `p_top` / separate `confidence` | `alarm` / `0.971846` / `0.970190` (exact formula diff `0.000000`) |
+| 18-Option Probability Sum / Residual | `0.99999999` / `0.00000001` |
+| Entropy (`H` / `H_norm`) / Top-2 Margin | `0.207964` nats / `0.071951` / `0.969794` |
+| Uncertified Recommendation (`p_top >= 0.90`) | `AUTO_ROUTE_CANDIDATE` (`certified = False`) |
+| Dashboard Balance (`before` → `after`) | `1099` (integer reading) → `1099.61` (2-decimal reading) |
+| Credits Consumed | **Indeterminate / sub-resolution** (estimated `₹0.001612` < `0.01` dashboard granularity; exact debit rate unverified pending multi-call pilot) |
+
+*Full sanitized evidence, top-5 probabilities, and billing precision notes: [`docs/PRISM_API_EVIDENCE.md`](docs/PRISM_API_EVIDENCE.md).*
+
 ## Current Status & Blockers
 
 | Item | Status |
@@ -147,8 +166,10 @@ Immediately record `balance-after` from the Sarvam/Indus dashboard to confirm ac
 | Pilot API blockers repaired in `src/pilot.py` (caps intact) | Done |
 | Minimal `SarvamPrismClient` + strict validator + uncertified baseline | Done |
 | 4-language scenario demo (`kn-IN`, `ta-IN`, `hi-IN`, `en-US`) | Done (offline synthetic fixtures verified) |
-| Deterministic offline test suite | Done (all tests passing) |
-| Live smoke test (max 4 calls, `<= 5 credits`) | **BLOCKED** — `SARVAM_API_KEY` not set and no programmatic balance API exists to enforce the 5-credit ceiling automatically |
+| Deterministic offline test suite (`pytest -v`) | Done (47 passed, 0 failed) |
+| Single-call live Kannada `sarvam-prism` verification (`<= 5 credits`) | **Done** (`HTTP 200`, `0.3273 s`, validated 18-option output; no material debit) |
+| Programmatic balance API / exact credit-to-INR debit rate | **Open** — no balance API endpoint exists; single-call cost fell below `0.01` display granularity (verify in Day 2 multi-call pilot with matching 2-decimal readings) |
+| Live `ta-IN`, `hi-IN`, `en-US` calls + repeatability | Pending Day 2 pilot |
 | Placeholder 60 intent IDs in `src/pilot.py` | Pending Step 1 MASSIVE 1.1 dataset verification |
 | Bulk scoring / statistical core / conformal sets / dashboard | Intentionally deferred to Days 2–5 |
 
