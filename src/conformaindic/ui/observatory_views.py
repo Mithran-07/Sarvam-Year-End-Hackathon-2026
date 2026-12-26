@@ -105,45 +105,45 @@ _SCIENTIFIC_READINESS_ITEMS: tuple[tuple[str, str, str], ...] = (
 _PRODUCT_EVIDENCE_ROWS: tuple[tuple[str, str, str, str], ...] = (
     (
         "Sarvam Prism",
-        "32 canonical 60-intent train pilot calls + 1 separate Day-1 18-scenario kn-IN call (33 total); not certified",
-        "Live exploratory verification",
+        "39 canonical 60-intent (32 Phase 1 + 7 Phase 3) + 1 Day-1 18-scenario kn-IN (40 total) · 11/11 app locales (4 primary + 7 exploratory Indic) · not certified",
+        "Historical live smoke",
         "mint",
     ),
     (
         "Sarvam 105B",
-        "Offline verified · 0 live calls",
-        "Owner approval required",
-        "neutral",
+        "en-IN only · 3 calls (1 passed v2 reasoning_effort=none + 2 earlier failed attempts preserved) · never overrides verdict",
+        "Historical live smoke",
+        "mint",
     ),
     (
         "Saaras v4 (STT)",
-        "Offline verified · owner speech WAV needed",
-        "Fixture required",
-        "amber",
+        "kn-IN only · 1 call · owner non-native exploratory WAV · requires confirmation",
+        "Historical live smoke",
+        "mint",
     ),
     (
         "Bulbul v4 Flash (TTS)",
-        "Offline verified · non-publication rule",
-        "Owner approval required",
-        "neutral",
+        "kn-IN only · 1 call · bulbul:v4-flash · non-publication rule C-04",
+        "Historical live smoke",
+        "mint",
     ),
     (
         "Mayura / Translate",
-        "Offline verified · isolated robustness path",
-        "Owner approval required",
-        "neutral",
+        "hi-IN → en-IN only · 1 call · mayura:v1 · isolated robustness path",
+        "Historical live smoke",
+        "mint",
     ),
     (
         "Document AI (Vision)",
-        "Offline verified · 8-day retention",
-        "Owner approval required",
-        "neutral",
+        "en-IN only · 1 job (1-page synthetic PDF, 3 HTTP requests) · trusted=False · 8-day retention",
+        "Historical live smoke",
+        "mint",
     ),
     (
         "Dictate",
-        "Offline verified · or-IN split · WAV needed",
-        "Fixture required",
-        "amber",
+        "or-IN only (od-IN app locale) · 1 call · owner non-native exploratory WAV · requires confirmation",
+        "Historical live smoke",
+        "mint",
     ),
 )
 
@@ -738,7 +738,7 @@ def render_workflow_f(
         render_kpi_card(
             "Application coverage",
             "11 languages",
-            "Interface support, not certification",
+            "11/11 Prism smoke · not certification",
         )
     with k2:
         render_kpi_card(
@@ -940,37 +940,43 @@ def render_readiness_tab(navigate_to: Callable[[str], None] | None = None) -> No
     with k1:
         render_kpi_card(
             "Product adapters",
-            "7",
-            "Ratified scope · Token Factory excluded",
+            "7/7",
+            "Historical live smoke · Token Factory excluded",
         )
     with k2:
         render_kpi_card(
-            "App language support",
-            "11",
-            "10 Indian languages + English",
+            "Prism language smoke",
+            "11/11",
+            "10 Indian languages + English · 4 primary eval",
         )
     with k3:
         render_kpi_card(
-            "Live execution",
-            "Paused",
-            "Separate owner approval required",
+            "Public app mode",
+            "Fixture-only",
+            "Zero live calls · APPROVED_PLAN_SHA256 = None",
         )
 
     st.markdown("")
     with st.container(border=True):
         _render_section_heading(
             "7-product evidence status",
-            "Only Sarvam Prism has exploratory live verification; all remaining adapters are offline-verified only.",
+            (
+                "All 7/7 ratified products have historical exploratory live API smoke verification "
+                "scoped strictly to the locale(s) listed below — never all products in every language."
+            ),
         )
         for name, detail, status_label, variant in _PRODUCT_EVIDENCE_ROWS:
             render_policy_row(name, detail, status_label, variant)
         render_notice_banner(
-            "Scope boundary",
+            "Historical live smoke evidence vs. public fixture-only execution",
             (
-                "Token Factory is audit-only and outside the active 7-product target. "
-                "Offline adapter verification is not a live integration claim."
+                "Historical live smoke checks are exploratory only and are NOT scientific certification "
+                "(APPROVED_PLAN_SHA256 = None). Current public deployed app runs strictly keyless "
+                "fixture-only with zero live API calls. Token Factory is audit-only and outside the "
+                "active 7-product target; the remaining 4 Sarvam products are not integrated."
             ),
-            variant="neutral",
+            variant="amber",
+            show_dot=True,
         )
 
     render_product_journey_stepper()
@@ -1001,6 +1007,9 @@ def render_readiness_tab(navigate_to: Callable[[str], None] | None = None) -> No
         _render_section_heading(
             "11-language vs 4-language benchmark capability matrix",
             (
+                "Prism smoke-tested on 11/11 app languages (4 primary scientific evaluation languages + "
+                "7 exploratory-only Indic languages); the other 6 products are smoke-tested only on their "
+                "single listed locale (see live_verified_products). "
                 "Locale divergences: Bengali uses bn-IN on Sarvam vs bn-BD in MASSIVE 1.1 · "
                 "Odia uses od-IN on Saaras/Bulbul/Translate/DocAI vs or-IN on Dictate · "
                 "English uses en-US in MASSIVE 1.1 vs en-IN on Sarvam speech, translate, doc-ai, and dictate."

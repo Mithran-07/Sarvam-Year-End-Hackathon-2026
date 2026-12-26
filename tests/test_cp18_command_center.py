@@ -541,23 +541,39 @@ def test_product_readiness_honest_statuses_token_factory_and_language_counts():
         assert match is not None, f"Missing policy row for {title}"
         return html.unescape(match.group(1)).strip()
 
-    # Prism exploratory live verification vs offline-only products
-    assert _policy_row_status("Sarvam Prism") == "Live exploratory verification"
-    for owner_prod in ("Sarvam 105B", "Bulbul v4 Flash (TTS)", "Mayura / Translate", "Document AI (Vision)"):
-        assert _policy_row_status(owner_prod) == "Owner approval required"
-    for fixture_prod in ("Saaras v4 (STT)", "Dictate"):
-        assert _policy_row_status(fixture_prod) == "Fixture required"
+    # All 7/7 ratified products show historical locale-scoped exploratory smoke
+    # (never scientific certification; current public app is keyless fixture-only).
+    for prod_title in (
+        "Sarvam Prism",
+        "Sarvam 105B",
+        "Saaras v4 (STT)",
+        "Bulbul v4 Flash (TTS)",
+        "Mayura / Translate",
+        "Document AI (Vision)",
+        "Dictate",
+    ):
+        assert _policy_row_status(prod_title) == "Historical live smoke"
 
-    # Never claim all 7 products are live verified
+    pill_matches = re.findall(
+        r'<span class="ci-pill[^"]*">(?:<span[^>]*></span>)?Historical live smoke</span>',
+        rendered,
+    )
+    assert len(pill_matches) == 7
     assert "all 7 products live verified" not in rendered.lower()
-    assert rendered.count("Live exploratory verification") == 1
+    assert "never all products in every language" in rendered.lower()
+
+    # KPI badges: 7/7 adapters, 11/11 Prism smoke, public Fixture-only mode
+    assert "7/7" in rendered
+    assert "11/11" in rendered
+    assert "Fixture-only" in rendered
+    assert "APPROVED_PLAN_SHA256 = None" in rendered
+    assert "keyless" in rendered.lower()
 
     # Token Factory excluded note & 11 app languages vs 4 benchmark languages
     assert "Token Factory" in rendered
     assert "outside the active 7-product target" in rendered
-    assert "11 languages" in rendered or "App language support" in rendered
-    assert "4-language benchmark" in rendered or "Primary research scope" in rendered
-    assert "4 languages" in rendered
+    assert "10 Indian languages + English" in rendered
+    assert "4 primary" in rendered
 
 
 # ---------------------------------------------------------------------------

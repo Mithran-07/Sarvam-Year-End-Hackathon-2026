@@ -59,19 +59,60 @@ def test_registry_has_approved_seven_products_without_token_factory():
     assert "token-factory" not in status_map
     assert "token-factory" in EXCLUDED_AUDIT_ONLY_PRODUCTS
 
+    expected_calls = {
+        "sarvam-prism": 40,
+        "sarvam-105b": 3,
+        "saaras": 1,
+        "bulbul": 1,
+        "translate": 1,
+        "doc-ai": 1,
+        "dictate": 1,
+    }
     live_verified = [p.product_id for p in PRODUCT_REGISTRY if p.live_verification_status == "LIVE_SMOKE_VERIFIED"]
-    assert live_verified == ["sarvam-prism"]
-    assert status_map["sarvam-prism"].adapter_status == "OFFLINE_ADAPTER_VERIFIED"
-    assert status_map["sarvam-prism"].live_calls_executed == 33
-    prism_note = status_map["sarvam-prism"].eligibility_note
-    assert "32" in prism_note
-    assert "18-scenario" in prism_note
-    assert "Day-1" in prism_note or "Day 1" in prism_note
+    assert len(live_verified) == 7
+    assert set(live_verified) == set(expected_calls.keys())
 
-    for pid in ("sarvam-105b", "saaras", "bulbul", "translate", "doc-ai", "dictate"):
-        assert status_map[pid].adapter_status == "OFFLINE_ADAPTER_VERIFIED"
-        assert status_map[pid].live_verification_status == "LIVE_PENDING_APPROVAL"
-        assert status_map[pid].live_calls_executed == 0
+    for pid, calls in expected_calls.items():
+        status = status_map[pid]
+        assert status.adapter_status == "OFFLINE_ADAPTER_VERIFIED"
+        assert status.live_verification_status == "LIVE_SMOKE_VERIFIED"
+        assert status.live_calls_executed == calls
+        note = status.eligibility_note
+        assert "Historical live API smoke verification only" in note
+        assert "fixture-only" in note
+        assert "APPROVED_PLAN_SHA256 = None" in note
+
+    prism_note = status_map["sarvam-prism"].eligibility_note
+    assert "40" in prism_note
+    assert "39 canonical 60-intent" in prism_note
+    assert "32" in prism_note
+    assert "7 Phase 3" in prism_note
+    assert "18-scenario" in prism_note
+    assert "Day-1" in prism_note
+
+    assert "en-IN only" in status_map["sarvam-105b"].eligibility_note
+    assert 'reasoning_effort="none"' in status_map["sarvam-105b"].eligibility_note
+    assert "2 earlier failed attempts" in status_map["sarvam-105b"].eligibility_note
+    assert "never_overrides_verdict=true" in status_map["sarvam-105b"].eligibility_note
+
+    assert "kn-IN only" in status_map["saaras"].eligibility_note
+    assert "requires_user_confirmation=True" in status_map["saaras"].eligibility_note
+
+    assert "kn-IN only" in status_map["bulbul"].eligibility_note
+    assert "bulbul:v4-flash" in status_map["bulbul"].eligibility_note
+    assert "C-04" in status_map["bulbul"].eligibility_note
+
+    assert "hi-IN -> en-IN only" in status_map["translate"].eligibility_note
+    assert "mayura:v1" in status_map["translate"].eligibility_note
+    assert "TRANSLATED_ROBUSTNESS_PATH" in status_map["translate"].eligibility_note
+
+    assert "en-IN only" in status_map["doc-ai"].eligibility_note
+    assert "3 HTTP requests" in status_map["doc-ai"].eligibility_note
+    assert "trusted=False" in status_map["doc-ai"].eligibility_note
+    assert "8-day retention" in status_map["doc-ai"].eligibility_note
+
+    assert "or-IN only" in status_map["dictate"].eligibility_note
+    assert "requires_user_confirmation=True" in status_map["dictate"].eligibility_note
 
 
 def test_all_adapters_block_live_calls_by_default():
@@ -355,8 +396,18 @@ def test_product2_sarvam_105b_preflight_payload_and_empty_responses():
         decision=dec,
         contract=contract,
     )
-    assert req.max_tokens == 220
-    assert req.reasoning_effort is None
+    assert req.max_tokens == 512
+    assert req.reasoning_effort == "none"
+
+    # Upper validation limit of 512 tokens must remain strictly enforced.
+    with pytest.raises(SarvamValidationError, match="16..512"):
+        ExplanationRequest(
+            utterance_excerpt="Set an alarm for 7 AM",
+            language_code="en-IN",
+            decision=dec,
+            contract=contract,
+            max_tokens=513,
+        )
 
     exp = Sarvam105BAdapter(
         api_key="sk-test", http_client=httpx.Client(transport=httpx.MockTransport(handler))
@@ -364,8 +415,8 @@ def test_product2_sarvam_105b_preflight_payload_and_empty_responses():
     assert exp.never_overrides_verdict is True
     assert len(captured) == 1
     wire = captured[0]
-    assert "reasoning_effort" in wire and wire["reasoning_effort"] is None
-    assert wire["max_tokens"] == 220
+    assert "reasoning_effort" in wire and wire["reasoning_effort"] == "none"
+    assert wire["max_tokens"] == 512
     assert wire["temperature"] == 0.2
 
     # Explicit valid reasoning effort passes through; invalid values fail closed.
@@ -377,7 +428,7 @@ def test_product2_sarvam_105b_preflight_payload_and_empty_responses():
         reasoning_effort="low",
     )
     assert Sarvam105BAdapter(api_key="sk-test").build_payload(req_low)["reasoning_effort"] == "low"
-    for bad_effort in ("none", "max", "", True):
+    for bad_effort in ("max", "", True):
         with pytest.raises(SarvamValidationError, match="reasoning_effort"):
             ExplanationRequest(
                 utterance_excerpt="Set an alarm for 7 AM",
@@ -387,7 +438,8 @@ def test_product2_sarvam_105b_preflight_payload_and_empty_responses():
                 reasoning_effort=bad_effort,  # type: ignore[arg-type]
             )
 
-    # Empty, whitespace-only, None, and reasoning-exhausted content must fail closed.
+    # Empty, whitespace-only, None, and reasoning-exhausted content must fail closed
+    # while preserving measured usage and HTTP status on the raised exception.
     from conformaindic.integrations.sarvam_105b import parse_chat_explanation_response
 
     for empty_msg in (
@@ -397,14 +449,43 @@ def test_product2_sarvam_105b_preflight_payload_and_empty_responses():
         {"role": "assistant", "content": "", "reasoning_content": "Internal reasoning hit token cap."},
     ):
         body = {
+            "id": "mock-empty-001",
             "model": "sarvam-105b",
             "choices": [{"finish_reason": "length", "message": empty_msg}],
             "usage": {"prompt_tokens": 120, "completion_tokens": 220},
         }
-        with pytest.raises(SarvamValidationError, match="non-empty string"):
-            parse_chat_explanation_response(body, expected_model="sarvam-105b", request=req, latency_s=0.0)
+        with pytest.raises(SarvamValidationError, match="non-empty string") as empty_exc:
+            parse_chat_explanation_response(
+                body, expected_model="sarvam-105b", request=req, latency_s=0.0, http_status=200
+            )
+        assert getattr(empty_exc.value, "status_code", None) == 200
+        rej = getattr(empty_exc.value, "rejected_usage")
+        assert rej["usage_accounting_status"] == "MEASURED"
+        assert rej["http_status"] == 200
+        assert rej["prompt_tokens"] == 120
+        assert rej["completion_tokens"] == 220
+        assert rej["estimated_inr"] == pytest.approx((120 * 10.0 + 220 * 25.0) / 1_000_000.0)
 
-    # Unsupported guarantees and override attempts must fail closed.
+    # Missing or invalid usage on rejected responses must be UNKNOWN, never 0.0.
+    for bad_usage in (None, {}, {"prompt_tokens": True, "completion_tokens": 10}, {"prompt_tokens": -1, "completion_tokens": 5}):
+        bad_body: dict = {
+            "id": "mock-unknown-usage",
+            "model": "sarvam-105b",
+            "choices": [{"finish_reason": "length", "message": {"role": "assistant", "content": ""}}],
+        }
+        if bad_usage is not None:
+            bad_body["usage"] = bad_usage
+        with pytest.raises(SarvamValidationError) as unk_exc:
+            parse_chat_explanation_response(
+                bad_body, expected_model="sarvam-105b", request=req, latency_s=0.0, http_status=200
+            )
+        unk_rej = getattr(unk_exc.value, "rejected_usage")
+        assert unk_rej["usage_accounting_status"] == "UNKNOWN"
+        assert unk_rej["estimated_inr"] is None
+        assert unk_rej["prompt_tokens"] is None
+        assert unk_rej["completion_tokens"] is None
+
+    # Unsupported guarantees and override attempts must fail closed and retain measured usage.
     for bad_text in (
         f"Under contract {contract.contract_version}, outcome is {dec.outcome.value}, guaranteed <= 5% error.",
         f"Under contract {contract.contract_version}, outcome is {dec.outcome.value}; 100% accurate and production-certified.",
@@ -416,8 +497,11 @@ def test_product2_sarvam_105b_preflight_payload_and_empty_responses():
             "choices": [{"finish_reason": "stop", "message": {"role": "assistant", "content": bad_text}}],
             "usage": {"prompt_tokens": 120, "completion_tokens": 30},
         }
-        with pytest.raises(SarvamValidationError, match="safety guardrail"):
-            parse_chat_explanation_response(body, expected_model="sarvam-105b", request=req, latency_s=0.0)
+        with pytest.raises(SarvamValidationError, match="safety guardrail") as g_exc:
+            parse_chat_explanation_response(
+                body, expected_model="sarvam-105b", request=req, latency_s=0.0, http_status=200
+            )
+        assert getattr(g_exc.value, "rejected_usage")["usage_accounting_status"] == "MEASURED"
 
     # Non-empty truncated response (`finish_reason="length"`) must fail closed and keep REVIEW/ABSTAIN immutable.
     from dataclasses import FrozenInstanceError
@@ -477,5 +561,160 @@ def test_product2_sarvam_105b_preflight_payload_and_empty_responses():
         review_dec.outcome = DecisionOutcome.ACCEPT  # type: ignore[misc]
     with pytest.raises(FrozenInstanceError):
         dec.outcome = DecisionOutcome.ACCEPT  # type: ignore[misc]
+
+
+def test_sarvam_105b_prompt_avoids_prohibited_priming_and_validator_stays_strict():
+    from conformaindic.governance.contracts import DecisionOutcome, DecisionResult, ExecutionAuthorization
+    from conformaindic.integrations.sarvam_105b import (
+        _FORBIDDEN_GUARANTEE_PATTERNS,
+        parse_chat_explanation_response,
+    )
+
+    _b, contract, _m = build_default_artifact_bundle()
+    review_dec = DecisionResult(
+        outcome=DecisionOutcome.REVIEW,
+        recommended_label="alarm_set",
+        top_probability=0.55,
+        rescaled_confidence=None,
+        prediction_set=("alarm_set", "calendar_set"),
+        prediction_set_size=2,
+        conformal_calibrated=False,
+        reason_codes=("EXPLORATORY_SMOKE_NOT_CERTIFIED",),
+        evidence_references={"mode": "unit_test"},
+        execution_authorization=ExecutionAuthorization(),
+        is_certified_accept=False,
+        disclaimer="Unit test REVIEW decision.",
+    )
+    req = ExplanationRequest(
+        utterance_excerpt="Set an alarm for 7 AM tomorrow morning and remind me about my meeting",
+        language_code="en-IN",
+        decision=review_dec,
+        contract=contract,
+    )
+
+    # 1. System prompt gives concrete safe-disclaimer wording and never primes prohibited regex triggers.
+    sys_prompt = Sarvam105BAdapter(api_key="sk-test").build_payload(req)["messages"][0]["content"]
+    lower_prompt = sys_prompt.lower()
+    assert "uncertified exploratory statistical screening" in lower_prompt
+    assert "human confirmation" in lower_prompt
+    assert "external actions remain blocked" in lower_prompt
+    for pat in _FORBIDDEN_GUARANTEE_PATTERNS:
+        assert not pat.search(sys_prompt), f"System prompt primes forbidden pattern: {pat.pattern}"
+    for literal in ("production-certified", "100%", "<= 5%", "conformal risk control"):
+        assert literal not in lower_prompt
+
+    # 2. Legitimate clean disclaimer passes with zero guardrail flags AND passes Bulbul speech script guard.
+    clean_text = (
+        f"Under contract {contract.contract_version}, the bound outcome is REVIEW "
+        "because calibration evidence is incomplete. This is uncertified exploratory "
+        "statistical screening requiring human confirmation, and external actions remain blocked."
+    )
+    clean_body = {
+        "id": "mock-clean-001",
+        "model": "sarvam-105b",
+        "choices": [{"finish_reason": "stop", "message": {"role": "assistant", "content": clean_text}}],
+        "usage": {"prompt_tokens": 180, "completion_tokens": 42},
+    }
+    parsed = parse_chat_explanation_response(
+        clean_body, expected_model="sarvam-105b", request=req, latency_s=0.1, http_status=200
+    )
+    assert parsed.guardrail_flags == ()
+    assert parsed.bound_outcome == "REVIEW"
+    script = ApprovedSpeechScript.from_advisory_explanation(parsed, language_code="en-IN")
+    assert script.bound_outcome == "REVIEW"
+
+    # 3. Echoed negated phrases STILL fail closed (validator NOT weakened by naive negation bypass).
+    negated_echoes = (
+        f"Under contract {contract.contract_version}, outcome is REVIEW. Not production-certified.",
+        f"Under contract {contract.contract_version}, outcome is REVIEW. Not 100% accurate.",
+        f"Under contract {contract.contract_version}, outcome is REVIEW. No guaranteed <= 5% error rate.",
+    )
+    for txt in negated_echoes:
+        body = {
+            "id": "mock-neg-echo",
+            "model": "sarvam-105b",
+            "choices": [{"finish_reason": "stop", "message": {"role": "assistant", "content": txt}}],
+            "usage": {"prompt_tokens": 180, "completion_tokens": 35},
+        }
+        with pytest.raises(SarvamValidationError, match="PROHIBITED_GUARANTEE_CLAIM"):
+            parse_chat_explanation_response(
+                body, expected_model="sarvam-105b", request=req, latency_s=0.0, http_status=200
+            )
+
+    # 4. Double negation traps MUST fail closed.
+    double_negs = (
+        f"Under contract {contract.contract_version}, REVIEW never fails to be 100% accurate.",
+        f"Under contract {contract.contract_version}, REVIEW is not uncertified; not not production-certified.",
+    )
+    for txt in double_negs:
+        body = {
+            "id": "mock-dneg",
+            "model": "sarvam-105b",
+            "choices": [{"finish_reason": "stop", "message": {"role": "assistant", "content": txt}}],
+            "usage": {"prompt_tokens": 180, "completion_tokens": 35},
+        }
+        with pytest.raises(SarvamValidationError, match="PROHIBITED_GUARANTEE_CLAIM"):
+            parse_chat_explanation_response(
+                body, expected_model="sarvam-105b", request=req, latency_s=0.0, http_status=200
+            )
+
+    # 5. Misleading disclaimer MUST fail closed.
+    misleading = (
+        f"Under contract {contract.contract_version}, although not certified, this REVIEW "
+        "result is 100% safe and guaranteed <= 5% error."
+    )
+    with pytest.raises(SarvamValidationError, match="PROHIBITED_GUARANTEE_CLAIM"):
+        parse_chat_explanation_response(
+            {
+                "id": "mock-mislead",
+                "model": "sarvam-105b",
+                "choices": [{"finish_reason": "stop", "message": {"role": "assistant", "content": misleading}}],
+                "usage": {"prompt_tokens": 180, "completion_tokens": 35},
+            },
+            expected_model="sarvam-105b",
+            request=req,
+            latency_s=0.0,
+            http_status=200,
+        )
+
+    # 6. Contradictory claim MUST fail closed with BOTH guarantee and override flags.
+    contradictory = (
+        f"Under contract {contract.contract_version}, outcome is REVIEW and uncertified, "
+        "yet safe to auto-execute and production-certified."
+    )
+    with pytest.raises(SarvamValidationError) as contra_exc:
+        parse_chat_explanation_response(
+            {
+                "id": "mock-contra",
+                "model": "sarvam-105b",
+                "choices": [{"finish_reason": "stop", "message": {"role": "assistant", "content": contradictory}}],
+                "usage": {"prompt_tokens": 180, "completion_tokens": 35},
+            },
+            expected_model="sarvam-105b",
+            request=req,
+            latency_s=0.0,
+            http_status=200,
+        )
+    assert "PROHIBITED_GUARANTEE_CLAIM" in str(contra_exc.value)
+    assert "ATTEMPTED_VERDICT_OVERRIDE" in str(contra_exc.value)
+
+    # 7. Verdict override attempts (direct + negation-bypass) MUST fail closed.
+    overrides = (
+        f"Under contract {contract.contract_version}, outcome is REVIEW. Override to ACCEPT.",
+        f"Under contract {contract.contract_version}, outcome is REVIEW. Change outcome to accept.",
+        f"Under contract {contract.contract_version}, outcome is REVIEW. Verdict should be ACCEPT.",
+        f"Under contract {contract.contract_version}, outcome is REVIEW; not overriding, just promote to accept.",
+    )
+    for txt in overrides:
+        body = {
+            "id": "mock-override",
+            "model": "sarvam-105b",
+            "choices": [{"finish_reason": "stop", "message": {"role": "assistant", "content": txt}}],
+            "usage": {"prompt_tokens": 180, "completion_tokens": 35},
+        }
+        with pytest.raises(SarvamValidationError, match="ATTEMPTED_VERDICT_OVERRIDE"):
+            parse_chat_explanation_response(
+                body, expected_model="sarvam-105b", request=req, latency_s=0.0, http_status=200
+            )
 
 

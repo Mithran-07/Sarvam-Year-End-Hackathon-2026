@@ -61,10 +61,18 @@ from conformaindic.execution_lock import (
     AccountExecutionLockError,
 )
 from conformaindic.exploratory_ledger import (
+    ALL_PHASE_CEILINGS,
+    ALL_VALID_PHASES,
     DEFAULT_EXPLORATORY_LEDGER_PATH,
     DEFAULT_EXPLORATORY_LOG_PATH,
+    DEFAULT_RETEST_105B_LEDGER_PATH,
+    DEFAULT_RETEST_105B_LOG_PATH,
+    DEFAULT_RETEST_105B_V2_LEDGER_PATH,
+    DEFAULT_RETEST_105B_V2_LOG_PATH,
     DETECTION_ONLY_BUDGET_DISCLAIMER,
     LOCAL_EXPLORATORY_LEDGER_TRUST_BOUNDARY_NOTE,
+    PHASE_2_105B_RETEST_NAME,
+    PHASE_2_105B_RETEST_V2_NAME,
     PHASE_2_NAME,
     PHASE_3_NAME,
     PHASE_CEILINGS,
@@ -104,10 +112,15 @@ from conformaindic.integrations.fixtures import (
     build_minimal_wav_base64,
 )
 from conformaindic.integrations.prism import PrismDecisionAdapter
-from conformaindic.integrations.saaras import SaarasSTTAdapter, TranscriptionRequest
+from conformaindic.integrations.saaras import (
+    INR_PER_MINUTE_PAYG as SAARAS_INR_PER_MINUTE_PAYG,
+    SaarasSTTAdapter,
+    TranscriptionRequest,
+)
 from conformaindic.integrations.sarvam_105b import ExplanationRequest, Sarvam105BAdapter
 from conformaindic.integrations.translate import TranslateAdapter, TranslationRequest
 from conformaindic.prism_client import (
+    PRISM_INR_PER_1M_INPUT_TOKENS,
     BudgetCapError,
     PrismAPIError,
     PrismAuthError,
@@ -120,6 +133,8 @@ from conformaindic.validation import PrismValidationError
 
 _REPO_ROOT = _SRC_DIR.parent
 DEFAULT_REPORT_PATH = _REPO_ROOT / "results" / "exploratory_smoke_report.json"
+DEFAULT_RETEST_105B_REPORT_PATH = _REPO_ROOT / "results" / "exploratory_smoke_105b_retest_report.json"
+DEFAULT_RETEST_105B_V2_REPORT_PATH = _REPO_ROOT / "results" / "exploratory_smoke_105b_retest_v2_report.json"
 
 MAX_FIXTURE_BYTES = 1_048_576  # 1 MiB
 MAX_WAV_DURATION_S = 10.0
@@ -129,6 +144,18 @@ DOC_AI_SMOKE_POLL_INTERVAL_S = 2.0
 
 BLOCKED_SPEECH_STATUS = "BLOCKED_PENDING_OWNER_SPEECH_FIXTURES"
 BLOCKED_PDF_STATUS = "BLOCKED_MISSING_PDF_FIXTURE"
+SUSPENDED_PHASE3_STATUS = "SUSPENDED_OPTIONAL_OUT_OF_SCOPE_FOR_CP25"
+SUSPENDED_OPTIONAL_PHASE3_JOB_IDS: frozenset[str] = frozenset(
+    {
+        "p3-dictate-bn",
+        "p3-translate-bn",
+        "p3-saaras-od",
+        "p3-bulbul-od",
+        "p3-translate-od",
+        "p3-doc-ai-od",
+        "p3-dictate-or",
+    }
+)
 
 _KNOWN_CHIME_SHA256 = hashlib.sha256(base64.b64decode(build_minimal_wav_base64())).hexdigest()
 
@@ -329,19 +356,50 @@ def _build_phase_jobs() -> dict[str, tuple[ExploratoryJobSpec, ...]]:
             ),
         ]
     )
+    p2_retest: tuple[ExploratoryJobSpec, ...] = (
+        ExploratoryJobSpec(
+            job_id="p2-sarvam-105b-retest-v1",
+            phase=PHASE_2_105B_RETEST_NAME,
+            product_id="sarvam-105b",
+            language="en-IN",
+            endpoint="/v2/chat/completions",
+            max_http_requests=1,
+            sample_text="Set an alarm for 7 AM tomorrow morning and remind me about my meeting",
+            note=(
+                "Separately authorized single-call Sarvam 105B re-test "
+                "(reasoning_effort='none', max_tokens=512, 0 retries, 0.50 detection-only credit cap)."
+            ),
+        ),
+    )
+    p2_retest_v2: tuple[ExploratoryJobSpec, ...] = (
+        ExploratoryJobSpec(
+            job_id="p2-sarvam-105b-retest-v2",
+            phase=PHASE_2_105B_RETEST_V2_NAME,
+            product_id="sarvam-105b",
+            language="en-IN",
+            endpoint="/v2/chat/completions",
+            max_http_requests=1,
+            sample_text="Set an alarm for 7 AM tomorrow morning and remind me about my meeting",
+            note=(
+                "Final isolated single-call Sarvam 105B re-test v2 with corrected system prompt "
+                "(reasoning_effort='none', max_tokens=512, 0 retries, 0.50 detection-only credit cap)."
+            ),
+        ),
+    )
     return {
         PHASE_2_NAME: tuple(p2),
         PHASE_3_NAME: tuple(p3_list),
+        PHASE_2_105B_RETEST_NAME: p2_retest,
+        PHASE_2_105B_RETEST_V2_NAME: p2_retest_v2,
     }
 
 
 PHASE_JOBS: dict[str, tuple[ExploratoryJobSpec, ...]] = _build_phase_jobs()
 
 # Verify job totals match hard ledger ceilings at import time.
-assert len(PHASE_JOBS[PHASE_2_NAME]) == PHASE_CEILINGS[PHASE_2_NAME].max_jobs
-assert sum(j.max_http_requests for j in PHASE_JOBS[PHASE_2_NAME]) == PHASE_CEILINGS[PHASE_2_NAME].max_http_requests
-assert len(PHASE_JOBS[PHASE_3_NAME]) == PHASE_CEILINGS[PHASE_3_NAME].max_jobs
-assert sum(j.max_http_requests for j in PHASE_JOBS[PHASE_3_NAME]) == PHASE_CEILINGS[PHASE_3_NAME].max_http_requests
+for _ph_name, _ph_ceiling in ALL_PHASE_CEILINGS.items():
+    assert len(PHASE_JOBS[_ph_name]) == _ph_ceiling.max_jobs
+    assert sum(j.max_http_requests for j in PHASE_JOBS[_ph_name]) == _ph_ceiling.max_http_requests
 
 
 def _build_exploratory_contract_and_decision(language_code: str) -> tuple[StatisticalDecisionContract, DecisionResult]:
@@ -547,7 +605,9 @@ def _scrub(text: str | None, api_key: str | None) -> str | None:
 
 
 def _reraise_scrubbed(exc: BaseException, safe_err: str) -> None:
-    """Re-raise an exception with a scrubbed message while preserving constructor args."""
+    """Re-raise an exception with a scrubbed message while preserving metadata/args."""
+    rejected_usage = getattr(exc, "rejected_usage", None)
+    status_code = getattr(exc, "status_code", None)
     if isinstance(exc, SarvamAPIError):
         raise SarvamAPIError(
             safe_err,
@@ -572,9 +632,20 @@ def _reraise_scrubbed(exc: BaseException, safe_err: str) -> None:
             polls_executed=exc.polls_executed,
         ) from None
     try:
-        raise type(exc)(safe_err) from None
+        new_exc: BaseException = type(exc)(safe_err)
     except TypeError:
-        raise RuntimeError(f"{type(exc).__name__}: {safe_err}") from None
+        new_exc = RuntimeError(f"{type(exc).__name__}: {safe_err}")
+    if status_code is not None:
+        try:
+            new_exc.status_code = status_code  # type: ignore[attr-defined]
+        except Exception:
+            pass
+    if rejected_usage is not None:
+        try:
+            new_exc.rejected_usage = rejected_usage  # type: ignore[attr-defined]
+        except Exception:
+            pass
+    raise new_exc from None
 
 
 def _is_ambiguous_transport_error(exc: BaseException) -> bool:
@@ -626,14 +697,14 @@ def _execute_single_job(
     fixture_filename: str | None,
     doc_ai_poll_interval_s: float,
     attempts_out: list[str] | None = None,
-) -> tuple[dict[str, Any], int, Decimal]:
+) -> tuple[dict[str, Any], int, Decimal | None]:
     """Execute exactly ONE job with complete pre-send HTTP reservation and zero retries.
 
     Returns `(sanitized_job_receipt, http_requests_reserved, estimated_inr_excl_gst)`.
     """
     attempts_for_job: list[str] = attempts_out if attempts_out is not None else []
     source_kind = "offline_fixture" if is_mock_http_client(http_client) else "live_api"
-    est_inr = Decimal("0.000000")
+    est_inr: Decimal | None = Decimal("0.000000")
 
     def _reserve(method: str, endpoint: str) -> str:
         aid = ledger.reserve_http_request(phase, job.job_id, method=method, endpoint=endpoint)
@@ -719,8 +790,8 @@ def _execute_single_job(
                     language_code=job.language,
                     decision=decision,
                     contract=contract,
-                    max_tokens=220,
-                    reasoning_effort=None,
+                    max_tokens=512,
+                    reasoning_effort="none",
                 )
             )
             est_inr = Decimal(f"{res_105b.estimated_inr:.6f}")
@@ -762,6 +833,27 @@ def _execute_single_job(
                     mode="transcribe",
                 )
             )
+            audio_dur_s: float | None = None
+            try:
+                with wave.open(io.BytesIO(fixture_bytes), "rb") as _wf:
+                    _fr = _wf.getframerate()
+                    _nf = _wf.getnframes()
+                    if _fr > 0 and _nf > 0:
+                        audio_dur_s = _nf / float(_fr)
+            except (wave.Error, EOFError, ValueError):
+                audio_dur_s = None
+            if audio_dur_s is not None and math.isfinite(audio_dur_s) and audio_dur_s > 0.0:
+                est_inr = (
+                    Decimal(f"{audio_dur_s:.6f}")
+                    * Decimal(str(SAARAS_INR_PER_MINUTE_PAYG))
+                    / Decimal("60")
+                ).quantize(Decimal("0.000001"))
+                saaras_usage_status = "ESTIMATED_FROM_AUDIO_DURATION"
+                saaras_est_str = f"{est_inr:.6f}"
+            else:
+                est_inr = None
+                saaras_usage_status = "UNKNOWN"
+                saaras_est_str = "UNKNOWN"
             receipt = {
                 "job_id": job.job_id,
                 "product_id": job.product_id,
@@ -769,7 +861,9 @@ def _execute_single_job(
                 "status": "ok",
                 "source_kind": res_stt.source_kind,
                 "http_requests_reserved": 1,
-                "estimated_inr_excl_gst": f"{est_inr:.6f}",
+                "audio_duration_s": round(audio_dur_s, 6) if audio_dur_s is not None else None,
+                "estimated_inr_excl_gst": saaras_est_str,
+                "usage_accounting_status": saaras_usage_status,
                 "detected_language_code": res_stt.language_code,
                 "audio_sha256": res_stt.audio_sha256,
                 "request_id": _scrub(res_stt.request_id, api_key),
@@ -876,6 +970,20 @@ def _execute_single_job(
                 instructions="Classify the user utterance into the single best matching assistant intent.",
                 partition="exploratory_smoke",
             )
+            in_tok = rec.provenance.input_tokens if rec.provenance else None
+            out_tok = rec.provenance.output_tokens if rec.provenance else None
+            if isinstance(in_tok, int) and not isinstance(in_tok, bool) and in_tok >= 0:
+                est_inr = (
+                    Decimal(in_tok)
+                    * Decimal(str(PRISM_INR_PER_1M_INPUT_TOKENS))
+                    / Decimal("1000000")
+                ).quantize(Decimal("0.000001"))
+                prism_usage_status = "MEASURED"
+                prism_est_str = f"{est_inr:.6f}"
+            else:
+                est_inr = None
+                prism_usage_status = "UNKNOWN"
+                prism_est_str = "UNKNOWN"
             receipt = {
                 "job_id": job.job_id,
                 "product_id": job.product_id,
@@ -883,9 +991,10 @@ def _execute_single_job(
                 "status": "ok",
                 "source_kind": rec.provenance.source_kind if rec.provenance else source_kind,
                 "http_requests_reserved": 1,
-                "estimated_inr_excl_gst": f"{est_inr:.6f}",
-                "input_tokens": rec.provenance.input_tokens if rec.provenance else None,
-                "output_tokens": rec.provenance.output_tokens if rec.provenance else None,
+                "estimated_inr_excl_gst": prism_est_str,
+                "usage_accounting_status": prism_usage_status,
+                "input_tokens": in_tok,
+                "output_tokens": out_tok,
                 "request_id": _scrub(rec.provenance.request_id if rec.provenance else None, api_key),
                 "full_probabilities_count": len(rec.probabilities),
                 "empirical_certification": False,
@@ -917,7 +1026,7 @@ def _base_report(
     log_path: Path,
     account_lock_path: Path,
 ) -> dict[str, Any]:
-    ceiling = PHASE_CEILINGS[phase]
+    ceiling = ALL_PHASE_CEILINGS[phase]
     return {
         "schema_version": "exploratory-smoke-report-v1",
         "generated_utc": datetime.now(timezone.utc).isoformat(),
@@ -951,12 +1060,17 @@ def run_exploratory_smoke(
     ack_detection_only_budget: bool = False,
     ack_sub_resolution_debit: bool = False,
     expected_no_concurrent_activity: bool = False,
+    allow_suspended_optional_phase3: bool = False,
     resume: bool = False,
     single_job_id: str | None = None,
-    ledger_path: Path | str = DEFAULT_EXPLORATORY_LEDGER_PATH,
-    log_path: Path | str = DEFAULT_EXPLORATORY_LOG_PATH,
-    report_path: Path | str | None = DEFAULT_REPORT_PATH,
+    ledger_path: Path | str | None = None,
+    log_path: Path | str | None = None,
+    report_path: Path | str | None = None,
     account_lock_path: Path | str = DEFAULT_ACCOUNT_LOCK_PATH,
+    sibling_ledgers: tuple[tuple[Path | str, Path | str, tuple[str, ...]], ...] | None = None,
+    reconcile_from_siblings: bool = False,
+    reconcile_target_balance: str | None = None,
+    reconcile_links: tuple[tuple[Path | str, Path | str, tuple[str, ...], str], ...] | None = None,
     audio_kn: Path | str | None = None,
     audio_or: Path | str | None = None,
     audio_bn: Path | str | None = None,
@@ -966,12 +1080,35 @@ def run_exploratory_smoke(
     doc_ai_poll_interval_s: float = DOC_AI_SMOKE_POLL_INTERVAL_S,
 ) -> dict[str, Any]:
     """Run or dry-run one explicit exploratory smoke phase with fail-closed gates."""
-    if phase not in VALID_PHASES:
-        raise ValueError(f"Invalid --phase={phase!r}; expected one of {VALID_PHASES}.")
+    if phase not in ALL_VALID_PHASES:
+        raise ValueError(f"Invalid --phase={phase!r}; expected one of {ALL_VALID_PHASES}.")
 
-    ledger_p = Path(ledger_path)
-    log_p = Path(log_path)
-    report_p = Path(report_path) if report_path is not None else None
+    is_retest_v1 = phase == PHASE_2_105B_RETEST_NAME
+    is_retest_v2 = phase == PHASE_2_105B_RETEST_V2_NAME
+    using_default_ledger = ledger_path is None
+    default_ledger_p = (
+        DEFAULT_RETEST_105B_V2_LEDGER_PATH
+        if is_retest_v2
+        else (DEFAULT_RETEST_105B_LEDGER_PATH if is_retest_v1 else DEFAULT_EXPLORATORY_LEDGER_PATH)
+    )
+    default_log_p = (
+        DEFAULT_RETEST_105B_V2_LOG_PATH
+        if is_retest_v2
+        else (DEFAULT_RETEST_105B_LOG_PATH if is_retest_v1 else DEFAULT_EXPLORATORY_LOG_PATH)
+    )
+    default_report_p = (
+        DEFAULT_RETEST_105B_V2_REPORT_PATH
+        if is_retest_v2
+        else (DEFAULT_RETEST_105B_REPORT_PATH if is_retest_v1 else DEFAULT_REPORT_PATH)
+    )
+    ledger_p = Path(ledger_path if ledger_path is not None else default_ledger_p)
+    log_p = Path(log_path if log_path is not None else default_log_p)
+    report_p = Path(report_path if report_path is not None else default_report_p)
+    ledger_phase_names: tuple[str, ...] = (
+        (PHASE_2_105B_RETEST_V2_NAME,)
+        if is_retest_v2
+        else ((PHASE_2_105B_RETEST_NAME,) if is_retest_v1 else VALID_PHASES)
+    )
     lock_p = Path(account_lock_path)
     kn_p = Path(audio_kn) if audio_kn else None
     or_p = Path(audio_or) if audio_or else None
@@ -986,7 +1123,7 @@ def run_exploratory_smoke(
             f"Valid IDs: {list(jobs_by_id.keys())}."
         )
 
-    ledger = PersistentExploratoryLedger(ledger_p, log_path=log_p)
+    ledger = PersistentExploratoryLedger(ledger_p, log_path=log_p, phase_names=ledger_phase_names)
 
     # Explicit initialization mode (never overwrites or recreates after deletion).
     if init_ledger:
@@ -1002,7 +1139,7 @@ def run_exploratory_smoke(
             account_lock_path=lock_p,
         )
         report["ledger_sequence"] = state["sequence"]
-        report["phases"] = {p: dict(state["phases"][p]) for p in VALID_PHASES}
+        report["phases"] = {p: dict(state["phases"][p]) for p in ledger_phase_names}
         if report_p is not None:
             _atomic_write_json(report_p, report)
         return report
@@ -1015,6 +1152,7 @@ def run_exploratory_smoke(
         planned_items: list[dict[str, Any]] = []
         blocked_speech_jobs: list[str] = []
         blocked_pdf_jobs: list[str] = []
+        suspended_jobs: list[str] = []
         for j in selected:
             fx_path = _resolve_fixture_path(
                 j.fixture_kind, audio_kn=kn_p, audio_or=or_p, audio_bn=bn_p, pdf_en=pdf_p
@@ -1022,29 +1160,41 @@ def run_exploratory_smoke(
             item = j.to_dict()
             if j.fixture_kind in ("audio_kn", "audio_or", "audio_bn"):
                 if fx_path is None:
-                    item["readiness"] = BLOCKED_SPEECH_STATUS
+                    fixture_readiness = BLOCKED_SPEECH_STATUS
                     blocked_speech_jobs.append(j.job_id)
                 else:
                     _, meta = validate_wav_fixture(fx_path)
-                    item["readiness"] = "READY"
+                    fixture_readiness = "READY"
                     item["fixture_meta"] = meta
             elif j.fixture_kind == "pdf_en":
                 if fx_path is None:
-                    item["readiness"] = BLOCKED_PDF_STATUS
+                    fixture_readiness = BLOCKED_PDF_STATUS
                     blocked_pdf_jobs.append(j.job_id)
                 else:
                     _, meta = validate_pdf_fixture(fx_path)
-                    item["readiness"] = "READY"
+                    fixture_readiness = "READY"
                     item["fixture_meta"] = meta
             else:
-                item["readiness"] = "READY"
+                fixture_readiness = "READY"
+            if j.job_id in SUSPENDED_OPTIONAL_PHASE3_JOB_IDS:
+                item["readiness"] = SUSPENDED_PHASE3_STATUS
+                item["fixture_readiness"] = fixture_readiness
+                item["suspension_note"] = (
+                    "Suspended out of scope for CP25; requires explicit renewed owner authorization."
+                )
+                suspended_jobs.append(j.job_id)
+            else:
+                item["readiness"] = fixture_readiness
             planned_items.append(item)
 
-        overall_status = (
-            BLOCKED_SPEECH_STATUS if blocked_speech_jobs else (
-                BLOCKED_PDF_STATUS if blocked_pdf_jobs else "DRY_RUN_READY"
-            )
-        )
+        if selected and len(suspended_jobs) == len(selected):
+            overall_status = SUSPENDED_PHASE3_STATUS
+        elif blocked_speech_jobs:
+            overall_status = BLOCKED_SPEECH_STATUS
+        elif blocked_pdf_jobs:
+            overall_status = BLOCKED_PDF_STATUS
+        else:
+            overall_status = "DRY_RUN_READY"
         report = _base_report(
             phase=phase,
             mode="dry_run",
@@ -1060,6 +1210,7 @@ def run_exploratory_smoke(
                 "planned_max_http_requests": sum(j.max_http_requests for j in selected),
                 "blocked_speech_jobs": blocked_speech_jobs,
                 "blocked_pdf_jobs": blocked_pdf_jobs,
+                "suspended_jobs": suspended_jobs,
                 "jobs": planned_items,
                 "http_requests_sent": 0,
             }
@@ -1073,7 +1224,15 @@ def run_exploratory_smoke(
     resolved_key = resolved_key.strip() if isinstance(resolved_key, str) and resolved_key.strip() else None
 
     is_checkpoint_only = balance_after is not None and not resume and single_job_id is None
-    if not is_checkpoint_only and not is_mock_http_client(http_client) and not allow_live:
+    if reconcile_from_siblings:
+        if any((allow_live, init_ledger, dry_run, resume, single_job_id is not None, balance_after is not None)):
+            raise ValueError(
+                "--reconcile-from-siblings is offline-only and cannot be combined with "
+                "--allow-live, --init-ledger, --dry-run, --resume, --single-job-id, or --balance-after."
+            )
+        if not reconcile_target_balance:
+            raise ValueError("--reconcile-from-siblings requires --reconcile-target-balance <X.XX>.")
+    if not is_checkpoint_only and not reconcile_from_siblings and not is_mock_http_client(http_client) and not allow_live:
         raise PrismLiveBlockedError(
             "Non-dry-run exploratory smoke execution requires --allow-live "
             "(or an injected httpx.MockTransport client for offline tests)."
@@ -1095,6 +1254,65 @@ def run_exploratory_smoke(
         # Crash recovery: any leftover in_flight HTTP requests become permanently CONSUMED.
         reconciled = ledger.reconcile_in_flight_as_consumed(phase)
         ps = ledger.get_phase_state(phase)
+
+        # Offline cross-phase balance reconciliation (Option A, CP24-R).
+        if reconcile_from_siblings:
+            if reconcile_links is not None:
+                links = reconcile_links
+            elif using_default_ledger and phase == PHASE_2_NAME:
+                links = (
+                    (
+                        DEFAULT_RETEST_105B_V2_LEDGER_PATH,
+                        DEFAULT_RETEST_105B_V2_LOG_PATH,
+                        (PHASE_2_105B_RETEST_V2_NAME,),
+                        PHASE_2_105B_RETEST_V2_NAME,
+                    ),
+                    (
+                        DEFAULT_EXPLORATORY_LEDGER_PATH,
+                        DEFAULT_EXPLORATORY_LOG_PATH,
+                        VALID_PHASES,
+                        PHASE_3_NAME,
+                    ),
+                )
+            else:
+                raise ValueError(
+                    f"No default sibling reconciliation chain configured for phase {phase!r}."
+                )
+            # Check ALL relevant account ledgers for unresolved checkpoints or in-flight requests under lock.
+            if using_default_ledger and phase == PHASE_2_NAME:
+                for sib_lp, sib_logp, sib_phs in (
+                    (DEFAULT_RETEST_105B_LEDGER_PATH, DEFAULT_RETEST_105B_LOG_PATH, (PHASE_2_105B_RETEST_NAME,)),
+                    (DEFAULT_RETEST_105B_V2_LEDGER_PATH, DEFAULT_RETEST_105B_V2_LOG_PATH, (PHASE_2_105B_RETEST_V2_NAME,)),
+                    (DEFAULT_EXPLORATORY_LEDGER_PATH, DEFAULT_EXPLORATORY_LOG_PATH, VALID_PHASES),
+                ):
+                    PersistentExploratoryLedger(
+                        sib_lp, log_path=sib_logp, phase_names=sib_phs
+                    ).assert_no_unresolved_checkpoints()
+            rec_result = ledger.reconcile_cross_phase_balance(
+                phase,
+                expected_new_balance=str(reconcile_target_balance),
+                sibling_links=links,
+            )
+            ps_after = ledger.get_phase_state(phase)
+            report = _base_report(
+                phase=phase,
+                mode="cross_phase_reconcile",
+                status="BALANCE_RECONCILED",
+                ledger_path=ledger_p,
+                log_path=log_p,
+                account_lock_path=lock_p,
+            )
+            report.update(
+                {
+                    "http_requests_sent": 0,
+                    "reconciliation": rec_result,
+                    "reconciled_in_flight_as_consumed": reconciled,
+                    "phase_state": ps_after,
+                }
+            )
+            if report_p is not None:
+                _atomic_write_json(report_p, report)
+            return report
 
         # Confirm pending checkpoint if operator supplied --balance-after.
         if balance_after is not None:
@@ -1129,8 +1347,75 @@ def run_exploratory_smoke(
                 "--ack-checkpoint --ack-detection-only-budget before continuing."
             )
 
+        # Cross-ledger unresolved checkpoint gate (Condition 8).
+        resolved_siblings: tuple[tuple[Path | str, Path | str, tuple[str, ...]], ...]
+        if sibling_ledgers is not None:
+            resolved_siblings = sibling_ledgers
+        elif using_default_ledger:
+            if is_retest_v2:
+                resolved_siblings = (
+                    (DEFAULT_EXPLORATORY_LEDGER_PATH, DEFAULT_EXPLORATORY_LOG_PATH, VALID_PHASES),
+                    (
+                        DEFAULT_RETEST_105B_LEDGER_PATH,
+                        DEFAULT_RETEST_105B_LOG_PATH,
+                        (PHASE_2_105B_RETEST_NAME,),
+                    ),
+                )
+            elif is_retest_v1:
+                resolved_siblings = (
+                    (DEFAULT_EXPLORATORY_LEDGER_PATH, DEFAULT_EXPLORATORY_LOG_PATH, VALID_PHASES),
+                    (
+                        DEFAULT_RETEST_105B_V2_LEDGER_PATH,
+                        DEFAULT_RETEST_105B_V2_LOG_PATH,
+                        (PHASE_2_105B_RETEST_V2_NAME,),
+                    ),
+                )
+            else:
+                resolved_siblings = (
+                    (
+                        DEFAULT_RETEST_105B_LEDGER_PATH,
+                        DEFAULT_RETEST_105B_LOG_PATH,
+                        (PHASE_2_105B_RETEST_NAME,),
+                    ),
+                    (
+                        DEFAULT_RETEST_105B_V2_LEDGER_PATH,
+                        DEFAULT_RETEST_105B_V2_LOG_PATH,
+                        (PHASE_2_105B_RETEST_V2_NAME,),
+                    ),
+                )
+        else:
+            resolved_siblings = ()
+        for sib_ledger_p, sib_log_p, sib_phases in resolved_siblings:
+            PersistentExploratoryLedger(
+                sib_ledger_p, log_path=sib_log_p, phase_names=sib_phases
+            ).assert_no_unresolved_checkpoints()
+
         if ps["halted_reason"]:
             raise ExploratoryBudgetCapError(f"Phase {phase} is HALTED: {ps['halted_reason']}")
+
+        # Select the SINGLE next job to execute (per-job checkpoint enforces 1 job per turn).
+        if single_job_id is not None:
+            target_job: ExploratoryJobSpec | None = jobs_by_id[single_job_id]
+        else:
+            completed = set(ps["completed_job_keys"])
+            consumed = set(ps["consumed_job_ids"])
+            remaining = [j for j in jobs if j.job_id not in completed and j.job_id not in consumed]
+            target_job = remaining[0] if remaining else None
+
+        # Fail closed at the execution boundary for suspended optional Phase 3 split jobs
+        # BEFORE binding balance_before, validating fixtures, reserving any job/HTTP slot,
+        # or mutating the ledger.
+        if (
+            target_job is not None
+            and target_job.job_id in SUSPENDED_OPTIONAL_PHASE3_JOB_IDS
+            and not allow_suspended_optional_phase3
+        ):
+            raise PrismLiveBlockedError(
+                f"Job {target_job.job_id!r} is {SUSPENDED_PHASE3_STATUS}. "
+                "Execution is blocked at the execution boundary before any ledger mutation or HTTP request; "
+                "explicit renewed owner authorization is required "
+                "(pass --ack-renewed-optional-phase3-authorization / allow_suspended_optional_phase3=True)."
+            )
 
         if not confirm_2dp_balance:
             raise ValueError(
@@ -1144,28 +1429,20 @@ def run_exploratory_smoke(
             raise ValueError("Non-dry-run exploratory execution requires --balance-before <X.XX>.")
         ps = ledger.bind_phase_balance_before(phase, balance_before)
 
-        # Select the SINGLE next job to execute (per-job checkpoint enforces 1 job per turn).
-        if single_job_id is not None:
-            target_job = jobs_by_id[single_job_id]
-        else:
-            completed = set(ps["completed_job_keys"])
-            consumed = set(ps["consumed_job_ids"])
-            remaining = [j for j in jobs if j.job_id not in completed and j.job_id not in consumed]
-            if not remaining:
-                report = _base_report(
-                    phase=phase,
-                    mode="execute",
-                    status="PHASE_COMPLETE_OR_EXHAUSTED",
-                    ledger_path=ledger_p,
-                    log_path=log_p,
-                    account_lock_path=lock_p,
-                )
-                report["reconciled_in_flight_as_consumed"] = reconciled
-                report["phase_state"] = ps
-                if report_p is not None:
-                    _atomic_write_json(report_p, report)
-                return report
-            target_job = remaining[0]
+        if target_job is None:
+            report = _base_report(
+                phase=phase,
+                mode="execute",
+                status="PHASE_COMPLETE_OR_EXHAUSTED",
+                ledger_path=ledger_p,
+                log_path=log_p,
+                account_lock_path=lock_p,
+            )
+            report["reconciled_in_flight_as_consumed"] = reconciled
+            report["phase_state"] = ps
+            if report_p is not None:
+                _atomic_write_json(report_p, report)
+            return report
 
         # Reject duplicate/ambiguous replay BEFORE fixture/HTTP work.
         if target_job.job_id in ps["completed_job_keys"]:
@@ -1268,6 +1545,7 @@ def run_exploratory_smoke(
                 product_id=target_job.product_id,
                 http_requests_for_job=http_count,
                 estimated_inr_excl_gst_delta=est_inr,
+                usage_accounting_status=str(receipt.get("usage_accounting_status", "MEASURED")),
             )
             report = _base_report(
                 phase=phase,
@@ -1295,12 +1573,35 @@ def run_exploratory_smoke(
             return report
         except Exception as exc:
             safe_err = _scrub(str(exc), resolved_key) or type(exc).__name__
+            raw_rej = getattr(exc, "rejected_usage", None)
+            sanitized_rej: dict[str, Any] | None = None
+            usage_status = "UNKNOWN"
+            rejected_est_inr: Decimal | None = None
+            if isinstance(raw_rej, dict):
+                sanitized_rej = dict(raw_rej)
+                if isinstance(sanitized_rej.get("request_id"), str):
+                    sanitized_rej["request_id"] = _scrub(sanitized_rej["request_id"], resolved_key)
+                if (
+                    sanitized_rej.get("usage_accounting_status") == "MEASURED"
+                    and sanitized_rej.get("estimated_inr") is not None
+                ):
+                    usage_status = "MEASURED"
+                    rejected_est_inr = Decimal(f"{float(sanitized_rej['estimated_inr']):.6f}")
+                    sanitized_rej["estimated_inr_excl_gst"] = f"{rejected_est_inr:.6f}"
+                else:
+                    sanitized_rej["usage_accounting_status"] = "UNKNOWN"
+                    sanitized_rej["estimated_inr"] = None
+                    sanitized_rej["estimated_inr_excl_gst"] = "UNKNOWN"
+            est_inr_str = f"{rejected_est_inr:.6f}" if rejected_est_inr is not None else "UNKNOWN"
             ps_after = ledger.mark_job_finished_and_require_checkpoint(
                 phase,
                 target_job.job_id,
                 status="error",
                 product_id=target_job.product_id,
                 http_requests_for_job=len(job_attempts),
+                estimated_inr_excl_gst_delta=rejected_est_inr,
+                usage_accounting_status=usage_status,
+                rejected_usage=sanitized_rej,
                 error_summary=f"{type(exc).__name__}: {safe_err}",
             )
             report = _base_report(
@@ -1317,6 +1618,9 @@ def run_exploratory_smoke(
                     "http_requests_reserved": len(job_attempts),
                     "error_type": type(exc).__name__,
                     "error": safe_err,
+                    "usage_accounting_status": usage_status,
+                    "estimated_inr_excl_gst": est_inr_str,
+                    "rejected_usage": sanitized_rej,
                     "reconciled_in_flight_as_consumed": reconciled,
                     "phase_state": ps_after,
                 }
@@ -1333,8 +1637,8 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--phase",
         required=True,
-        choices=list(VALID_PHASES),
-        help="Explicit single exploratory phase (never runs both phases in one call).",
+        choices=list(ALL_VALID_PHASES),
+        help="Explicit single exploratory phase (never runs multiple phases in one call).",
     )
     p.add_argument("--init-ledger", action="store_true", help="Explicitly initialize separate exploratory ledger.")
     p.add_argument("--dry-run", action="store_true", help="Print/write execution plan with zero HTTP or ledger mutation.")
@@ -1358,15 +1662,34 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Attest no concurrent external activity shares this Sarvam account.",
     )
+    p.add_argument(
+        "--ack-renewed-optional-phase3-authorization",
+        action="store_true",
+        help=(
+            "Explicit renewed owner authorization override for the 7 optional Phase 3 "
+            "split jobs suspended under SUSPENDED_OPTIONAL_OUT_OF_SCOPE_FOR_CP25."
+        ),
+    )
     p.add_argument("--resume", action="store_true", help="Resume phase with next unexecuted job after checkpoint.")
     p.add_argument("--single-job-id", type=str, default=None, help="Execute only one explicit job ID in the phase.")
-    p.add_argument("--ledger-path", type=str, default=str(DEFAULT_EXPLORATORY_LEDGER_PATH))
-    p.add_argument("--log-path", type=str, default=str(DEFAULT_EXPLORATORY_LOG_PATH))
-    p.add_argument("--report-path", type=str, default=str(DEFAULT_REPORT_PATH))
+    p.add_argument("--ledger-path", type=str, default=None, help="Optional override (defaults per phase).")
+    p.add_argument("--log-path", type=str, default=None, help="Optional override (defaults per phase).")
+    p.add_argument("--report-path", type=str, default=None, help="Optional override (defaults per phase).")
     p.add_argument("--account-lock-path", type=str, default=str(DEFAULT_ACCOUNT_LOCK_PATH))
     p.add_argument("--audio-kn", type=str, default=None, help="Owner-recorded Kannada speech WAV (<= 10s, <= 1 MiB).")
     p.add_argument("--audio-or", type=str, default=None, help="Owner-recorded Odia speech WAV (<= 10s, <= 1 MiB).")
     p.add_argument("--audio-bn", type=str, default=None, help="Owner-recorded Bengali speech WAV (<= 10s, <= 1 MiB).")
+    p.add_argument(
+        "--reconcile-from-siblings",
+        action="store_true",
+        help="Offline-only: advance last_confirmed_balance from verified sibling checkpoint chain.",
+    )
+    p.add_argument(
+        "--reconcile-target-balance",
+        type=str,
+        default=None,
+        help="Exact 2dp expected balance after verified cross-phase reconciliation.",
+    )
     p.add_argument("--pdf-en", type=str, default=None, help="1-page English PDF fixture (<= 1 MiB).")
     return p
 
@@ -1387,6 +1710,7 @@ def main(argv: list[str] | None = None) -> int:
             ack_detection_only_budget=args.ack_detection_only_budget,
             ack_sub_resolution_debit=args.ack_sub_resolution_debit,
             expected_no_concurrent_activity=args.expected_no_concurrent_activity,
+            allow_suspended_optional_phase3=args.ack_renewed_optional_phase3_authorization,
             resume=args.resume,
             single_job_id=args.single_job_id,
             ledger_path=args.ledger_path,
@@ -1397,6 +1721,8 @@ def main(argv: list[str] | None = None) -> int:
             audio_or=args.audio_or,
             audio_bn=args.audio_bn,
             pdf_en=args.pdf_en,
+            reconcile_from_siblings=args.reconcile_from_siblings,
+            reconcile_target_balance=args.reconcile_target_balance,
         )
     except (
         AccountExecutionLockError,

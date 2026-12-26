@@ -30,6 +30,7 @@ results/pilot_batch*_billing_observation.json
 results/exploratory_smoke_*
 results/fixtures/owner_speech_*.wav
 results/fixtures/bulbul_*.wav
+results/fixtures/originals/*.m4a
 
 # Private backups & unredacted historical operational docs (balances / recorded request IDs)
 results/private_backups/

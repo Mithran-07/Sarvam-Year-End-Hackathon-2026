@@ -132,7 +132,17 @@ class ProductCapabilityFlags:
 
 @dataclass(frozen=True)
 class ProductLiveStatus:
-    """Per-product live verification status (strictly honest; only Prism on the 4 primary languages is LIVE_SMOKE_VERIFIED)."""
+    """Per-product live verification status scoped strictly to historical live smoke-tested locales.
+
+    Historical live API smoke verification only (NOT scientific certification;
+    current public deployed app runs strictly keyless fixture-only with zero live calls).
+    - prism: LIVE_SMOKE_VERIFIED on all 11 app locales (4 primary + 7 exploratory Indic)
+    - sarvam_105b, doc_ai: LIVE_SMOKE_VERIFIED on en-US (Sarvam REST en-IN) only
+    - saaras, bulbul: LIVE_SMOKE_VERIFIED on kn-IN only
+    - translate: LIVE_SMOKE_VERIFIED on hi-IN (hi-IN -> en-IN) only
+    - dictate: LIVE_SMOKE_VERIFIED on od-IN (Dictate or-IN) only
+    All other product-locale cells remain UNVERIFIED_LIVE.
+    """
 
     prism: LiveVerificationStatus = "UNVERIFIED_LIVE"
     sarvam_105b: LiveVerificationStatus = "UNVERIFIED_LIVE"
@@ -242,17 +252,23 @@ APP_LANGUAGES: tuple[LanguageSpec, ...] = (
         sarvam_rest_code="kn-IN",
         sarvam_realtime_code="kn-IN",
         product_mappings=_standard_product_mappings("kn-IN"),
-        product_live_status=ProductLiveStatus(prism="LIVE_SMOKE_VERIFIED"),
+        product_live_status=ProductLiveStatus(
+            prism="LIVE_SMOKE_VERIFIED",
+            saaras="LIVE_SMOKE_VERIFIED",
+            bulbul="LIVE_SMOKE_VERIFIED",
+        ),
         offline_fixture_available=True,
         live_verification_status="LIVE_SMOKE_VERIFIED",
         limitation_message=(
-            "8 canonical 60-intent MASSIVE 1.1 train pilot calls (6 unique + 2 repeats) "
-            "+ 1 separate Day-1 18-scenario smoke call; all other 6 Sarvam products have 0 live calls; "
-            "NOT benchmark-certified."
+            "Historical exploratory smoke only (public app is keyless fixture-only; NOT benchmark-certified, "
+            "APPROVED_PLAN_SHA256 = None): Prism (8 canonical 60-intent MASSIVE 1.1 train pilot calls "
+            "[6 unique + 2 repeats] + 1 separate Day-1 18-scenario smoke call), Saaras v4 (1 owner non-native "
+            "exploratory WAV; requires confirmation), Bulbul v4 Flash (1 bulbul:v4-flash call; C-04 applies). "
+            "All other 4 products remain UNVERIFIED_LIVE for kn-IN."
         ),
         notes=(
-            "Primary benchmark language; 8 canonical 60-intent MASSIVE 1.1 train pilot calls "
-            "(6 unique + 2 repeats) + 1 separate Day-1 18-scenario smoke call; NOT benchmark-certified."
+            "Primary benchmark language; historical exploratory smoke only for Prism, Saaras v4, and "
+            "Bulbul v4 Flash (all other 4 products UNVERIFIED_LIVE); NOT benchmark-certified."
         ),
     ),
     LanguageSpec(
@@ -271,12 +287,13 @@ APP_LANGUAGES: tuple[LanguageSpec, ...] = (
         offline_fixture_available=True,
         live_verification_status="LIVE_SMOKE_VERIFIED",
         limitation_message=(
-            "8 canonical 60-intent MASSIVE 1.1 train pilot calls (6 unique + 2 repeats); "
-            "0 Day-1 18-scenario calls; all other 6 Sarvam products have 0 live calls; NOT benchmark-certified."
+            "Historical exploratory smoke only (public app is keyless fixture-only; NOT benchmark-certified, "
+            "APPROVED_PLAN_SHA256 = None): Prism (8 canonical 60-intent MASSIVE 1.1 train pilot calls "
+            "[6 unique + 2 repeats]; 0 Day-1 18-scenario calls). All other 6 products remain UNVERIFIED_LIVE for ta-IN."
         ),
         notes=(
-            "Primary benchmark language; 8 canonical 60-intent MASSIVE 1.1 train pilot calls "
-            "(6 unique + 2 repeats); 0 Day-1 18-scenario calls; NOT benchmark-certified."
+            "Primary benchmark language; historical exploratory smoke only for Prism (8 canonical 60-intent "
+            "train pilot calls; 0 Day-1 18-scenario calls); all other 6 products UNVERIFIED_LIVE; NOT benchmark-certified."
         ),
     ),
     LanguageSpec(
@@ -291,16 +308,21 @@ APP_LANGUAGES: tuple[LanguageSpec, ...] = (
         sarvam_rest_code="hi-IN",
         sarvam_realtime_code="hi-IN",
         product_mappings=_standard_product_mappings("hi-IN"),
-        product_live_status=ProductLiveStatus(prism="LIVE_SMOKE_VERIFIED"),
+        product_live_status=ProductLiveStatus(
+            prism="LIVE_SMOKE_VERIFIED",
+            translate="LIVE_SMOKE_VERIFIED",
+        ),
         offline_fixture_available=True,
         live_verification_status="LIVE_SMOKE_VERIFIED",
         limitation_message=(
-            "8 canonical 60-intent MASSIVE 1.1 train pilot calls (6 unique + 2 repeats); "
-            "0 Day-1 18-scenario calls; all other 6 Sarvam products have 0 live calls; NOT benchmark-certified."
+            "Historical exploratory smoke only (public app is keyless fixture-only; NOT benchmark-certified, "
+            "APPROVED_PLAN_SHA256 = None): Prism (8 canonical 60-intent MASSIVE 1.1 train pilot calls "
+            "[6 unique + 2 repeats]; 0 Day-1 18-scenario calls) and Mayura Translate (1 hi-IN -> en-IN "
+            "call on mayura:v1; isolated robustness path). All other 5 products remain UNVERIFIED_LIVE for hi-IN."
         ),
         notes=(
-            "Primary benchmark language; 8 canonical 60-intent MASSIVE 1.1 train pilot calls "
-            "(6 unique + 2 repeats); 0 Day-1 18-scenario calls; NOT benchmark-certified."
+            "Primary benchmark language; historical exploratory smoke only for Prism and Mayura Translate "
+            "(hi-IN -> en-IN; all other 5 products UNVERIFIED_LIVE); NOT benchmark-certified."
         ),
     ),
     LanguageSpec(
@@ -323,20 +345,26 @@ APP_LANGUAGES: tuple[LanguageSpec, ...] = (
             doc_ai="en-IN",
             dictate="en-IN",
         ),
-        product_live_status=ProductLiveStatus(prism="LIVE_SMOKE_VERIFIED"),
+        product_live_status=ProductLiveStatus(
+            prism="LIVE_SMOKE_VERIFIED",
+            sarvam_105b="LIVE_SMOKE_VERIFIED",
+            doc_ai="LIVE_SMOKE_VERIFIED",
+        ),
         offline_fixture_available=True,
         live_verification_status="LIVE_SMOKE_VERIFIED",
         limitation_message=(
             "Locale mismatch disclosed: MASSIVE 1.1 uses en-US while Sarvam speech, translate, "
-            "doc-ai, and dictate APIs use en-IN. "
-            "8 canonical 60-intent MASSIVE 1.1 train pilot calls (6 unique + 2 repeats); "
-            "0 Day-1 18-scenario calls; all other 6 Sarvam products have 0 live calls; NOT benchmark-certified."
+            "doc-ai, and dictate APIs use en-IN. Historical exploratory smoke only (public app is keyless "
+            "fixture-only; NOT benchmark-certified, APPROVED_PLAN_SHA256 = None): Prism (8 canonical "
+            "60-intent MASSIVE 1.1 train pilot calls [6 unique + 2 repeats]; 0 Day-1 18-scenario calls), "
+            "Sarvam 105B (en-IN; 3 calls: 1 passed v2 reasoning_effort=none + 2 earlier failed attempts "
+            "preserved; never_overrides_verdict=true), and Document AI (en-IN; 1 synthetic PDF job, 3 HTTP "
+            "requests, trusted=False, 8-day retention). All other 4 products remain UNVERIFIED_LIVE for en-IN."
         ),
         notes=(
             "Primary benchmark reference locale (en-US in MASSIVE 1.1; mapped to en-IN "
-            "on Sarvam speech/translate/doc-ai/dictate). "
-            "8 canonical 60-intent MASSIVE 1.1 train pilot calls (6 unique + 2 repeats); "
-            "0 Day-1 18-scenario calls; NOT benchmark-certified."
+            "on Sarvam APIs). Historical exploratory smoke only for Prism, Sarvam 105B, and Document AI "
+            "(all other 4 products UNVERIFIED_LIVE); NOT benchmark-certified."
         ),
     ),
     # Exploratory application languages (7) — NEVER receive empirical certification claims
@@ -352,14 +380,16 @@ APP_LANGUAGES: tuple[LanguageSpec, ...] = (
         sarvam_rest_code="te-IN",
         sarvam_realtime_code="te-IN",
         product_mappings=_standard_product_mappings("te-IN"),
-        product_live_status=ProductLiveStatus(),
+        product_live_status=ProductLiveStatus(prism="LIVE_SMOKE_VERIFIED"),
         offline_fixture_available=True,
-        live_verification_status="UNVERIFIED_LIVE",
+        live_verification_status="LIVE_SMOKE_VERIFIED",
         limitation_message=(
             "Exploratory application language outside frozen 4-language P0 benchmark. "
-            "Present in MASSIVE 1.1, NOT calibrated or empirically certified; always escalates to REVIEW."
+            "Historical exploratory smoke only for Prism (1 Phase 3 60-intent call; public app is keyless "
+            "fixture-only); all other 6 products remain UNVERIFIED_LIVE. Present in MASSIVE 1.1, NOT "
+            "calibrated or empirically certified (APPROVED_PLAN_SHA256 = None); always escalates to REVIEW."
         ),
-        notes="Exploratory only; defaults to REVIEW. Present in MASSIVE 1.1.",
+        notes="Exploratory only; defaults to REVIEW. Present in MASSIVE 1.1. Prism historical smoke only; other 6 products UNVERIFIED_LIVE.",
     ),
     LanguageSpec(
         code="ml-IN",
@@ -373,14 +403,16 @@ APP_LANGUAGES: tuple[LanguageSpec, ...] = (
         sarvam_rest_code="ml-IN",
         sarvam_realtime_code="ml-IN",
         product_mappings=_standard_product_mappings("ml-IN"),
-        product_live_status=ProductLiveStatus(),
+        product_live_status=ProductLiveStatus(prism="LIVE_SMOKE_VERIFIED"),
         offline_fixture_available=True,
-        live_verification_status="UNVERIFIED_LIVE",
+        live_verification_status="LIVE_SMOKE_VERIFIED",
         limitation_message=(
             "Exploratory application language outside frozen 4-language P0 benchmark. "
-            "Present in MASSIVE 1.1, NOT calibrated or empirically certified; always escalates to REVIEW."
+            "Historical exploratory smoke only for Prism (1 Phase 3 60-intent call; public app is keyless "
+            "fixture-only); all other 6 products remain UNVERIFIED_LIVE. Present in MASSIVE 1.1, NOT "
+            "calibrated or empirically certified (APPROVED_PLAN_SHA256 = None); always escalates to REVIEW."
         ),
-        notes="Exploratory only; defaults to REVIEW. Present in MASSIVE 1.1.",
+        notes="Exploratory only; defaults to REVIEW. Present in MASSIVE 1.1. Prism historical smoke only; other 6 products UNVERIFIED_LIVE.",
     ),
     LanguageSpec(
         code="bn-IN",
@@ -394,14 +426,16 @@ APP_LANGUAGES: tuple[LanguageSpec, ...] = (
         sarvam_rest_code="bn-IN",
         sarvam_realtime_code="bn-IN",
         product_mappings=_standard_product_mappings("bn-IN"),
-        product_live_status=ProductLiveStatus(),
+        product_live_status=ProductLiveStatus(prism="LIVE_SMOKE_VERIFIED"),
         offline_fixture_available=True,
-        live_verification_status="UNVERIFIED_LIVE",
+        live_verification_status="LIVE_SMOKE_VERIFIED",
         limitation_message=(
-            "Exploratory application language; NEVER certified. Regional locale split: "
-            "Sarvam APIs use bn-IN while Amazon MASSIVE 1.1 provides bn-BD (Bangladesh locale)."
+            "Exploratory application language; NEVER certified (APPROVED_PLAN_SHA256 = None). Regional locale split: "
+            "Sarvam APIs use bn-IN while Amazon MASSIVE 1.1 provides bn-BD (Bangladesh locale). "
+            "Historical exploratory smoke only for Prism (1 Phase 3 60-intent call; public app is keyless "
+            "fixture-only); all other 6 products remain UNVERIFIED_LIVE."
         ),
-        notes="Exploratory only; defaults to REVIEW. MASSIVE 1.1 provides bn-BD (Bangladesh locale), not bn-IN.",
+        notes="Exploratory only; defaults to REVIEW. MASSIVE 1.1 provides bn-BD (Bangladesh locale), not bn-IN. Prism historical smoke only; other 6 products UNVERIFIED_LIVE.",
     ),
     LanguageSpec(
         code="mr-IN",
@@ -415,14 +449,16 @@ APP_LANGUAGES: tuple[LanguageSpec, ...] = (
         sarvam_rest_code="mr-IN",
         sarvam_realtime_code="mr-IN",
         product_mappings=_standard_product_mappings("mr-IN"),
-        product_live_status=ProductLiveStatus(),
+        product_live_status=ProductLiveStatus(prism="LIVE_SMOKE_VERIFIED"),
         offline_fixture_available=True,
-        live_verification_status="UNVERIFIED_LIVE",
+        live_verification_status="LIVE_SMOKE_VERIFIED",
         limitation_message=(
             "Exploratory application language; ABSENT from Amazon MASSIVE 1.1. "
-            "Zero benchmark data or empirical certification; always escalates to REVIEW."
+            "Historical exploratory smoke only for Prism (1 Phase 3 60-intent call; public app is keyless "
+            "fixture-only); all other 6 products remain UNVERIFIED_LIVE. Zero benchmark data or empirical "
+            "certification (APPROVED_PLAN_SHA256 = None); always escalates to REVIEW."
         ),
-        notes="Exploratory only; defaults to REVIEW. ABSENT from MASSIVE 1.1.",
+        notes="Exploratory only; defaults to REVIEW. ABSENT from MASSIVE 1.1. Prism historical smoke only; other 6 products UNVERIFIED_LIVE.",
     ),
     LanguageSpec(
         code="gu-IN",
@@ -436,14 +472,16 @@ APP_LANGUAGES: tuple[LanguageSpec, ...] = (
         sarvam_rest_code="gu-IN",
         sarvam_realtime_code="gu-IN",
         product_mappings=_standard_product_mappings("gu-IN"),
-        product_live_status=ProductLiveStatus(),
+        product_live_status=ProductLiveStatus(prism="LIVE_SMOKE_VERIFIED"),
         offline_fixture_available=True,
-        live_verification_status="UNVERIFIED_LIVE",
+        live_verification_status="LIVE_SMOKE_VERIFIED",
         limitation_message=(
             "Exploratory application language; ABSENT from Amazon MASSIVE 1.1. "
-            "Zero benchmark data or empirical certification; always escalates to REVIEW."
+            "Historical exploratory smoke only for Prism (1 Phase 3 60-intent call; public app is keyless "
+            "fixture-only); all other 6 products remain UNVERIFIED_LIVE. Zero benchmark data or empirical "
+            "certification (APPROVED_PLAN_SHA256 = None); always escalates to REVIEW."
         ),
-        notes="Exploratory only; defaults to REVIEW. ABSENT from MASSIVE 1.1.",
+        notes="Exploratory only; defaults to REVIEW. ABSENT from MASSIVE 1.1. Prism historical smoke only; other 6 products UNVERIFIED_LIVE.",
     ),
     LanguageSpec(
         code="pa-IN",
@@ -457,14 +495,16 @@ APP_LANGUAGES: tuple[LanguageSpec, ...] = (
         sarvam_rest_code="pa-IN",
         sarvam_realtime_code="pa-IN",
         product_mappings=_standard_product_mappings("pa-IN"),
-        product_live_status=ProductLiveStatus(),
+        product_live_status=ProductLiveStatus(prism="LIVE_SMOKE_VERIFIED"),
         offline_fixture_available=True,
-        live_verification_status="UNVERIFIED_LIVE",
+        live_verification_status="LIVE_SMOKE_VERIFIED",
         limitation_message=(
             "Exploratory application language; ABSENT from Amazon MASSIVE 1.1. "
-            "Zero benchmark data or empirical certification; always escalates to REVIEW."
+            "Historical exploratory smoke only for Prism (1 Phase 3 60-intent call; public app is keyless "
+            "fixture-only); all other 6 products remain UNVERIFIED_LIVE. Zero benchmark data or empirical "
+            "certification (APPROVED_PLAN_SHA256 = None); always escalates to REVIEW."
         ),
-        notes="Exploratory only; defaults to REVIEW. ABSENT from MASSIVE 1.1.",
+        notes="Exploratory only; defaults to REVIEW. ABSENT from MASSIVE 1.1. Prism historical smoke only; other 6 products UNVERIFIED_LIVE.",
     ),
     LanguageSpec(
         code="od-IN",
@@ -486,18 +526,26 @@ APP_LANGUAGES: tuple[LanguageSpec, ...] = (
             doc_ai="od-IN",
             dictate="or-IN",
         ),
-        product_live_status=ProductLiveStatus(),
+        product_live_status=ProductLiveStatus(
+            prism="LIVE_SMOKE_VERIFIED",
+            dictate="LIVE_SMOKE_VERIFIED",
+        ),
         offline_fixture_available=True,
-        live_verification_status="UNVERIFIED_LIVE",
+        live_verification_status="LIVE_SMOKE_VERIFIED",
         limitation_message=(
             "Exploratory application language; ABSENT from Amazon MASSIVE 1.1. "
             "Critical Sarvam BCP-47 split: use od-IN on Saaras/Bulbul/Translate/DocAI "
-            "vs or-IN on Dictate/Realtime/Dubbing/DocTranslate. Always escalates to REVIEW."
+            "vs or-IN on Dictate/Realtime/Dubbing/DocTranslate. Historical exploratory smoke only "
+            "(public app is keyless fixture-only; NOT certified, APPROVED_PLAN_SHA256 = None): "
+            "Prism (1 Phase 3 60-intent call) and Dictate (or-IN; 1 call with owner non-native "
+            "exploratory WAV; requires_user_confirmation=True). All other 5 products remain "
+            "UNVERIFIED_LIVE for od-IN. Always escalates to REVIEW."
         ),
         notes=(
             "Exploratory only; defaults to REVIEW. ABSENT from MASSIVE 1.1. "
             "Note Sarvam code split: od-IN (REST/TTS/Translate/DocAI) vs or-IN "
-            "(Realtime/Dictate/Dubbing/DocTranslate)."
+            "(Realtime/Dictate/Dubbing/DocTranslate). Prism and Dictate (or-IN) historical smoke only; "
+            "other 5 products UNVERIFIED_LIVE."
         ),
     ),
 )
@@ -594,6 +642,10 @@ def language_capability_matrix_rows() -> list[dict[str, object]]:
                 "offline_fixture_available": spec.offline_fixture_available,
                 "live_verification_status": spec.live_verification_status,
                 "prism_live_status": spec.product_live_status.prism,
+                "live_verified_products": ", ".join(
+                    pk for pk in RATIFIED_PRODUCT_KEYS
+                    if spec.product_live_status.for_product(pk) == "LIVE_SMOKE_VERIFIED"
+                ) or "none",
                 "limitation_message": spec.limitation_message,
             }
         )

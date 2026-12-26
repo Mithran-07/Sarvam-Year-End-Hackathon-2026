@@ -523,8 +523,11 @@ def test_registry_exports_and_doc_ai_unsupported_language_guard():
     assert "token-factory" not in status_map
     assert "token-factory" in EXCLUDED_AUDIT_ONLY_PRODUCTS
     assert all(p.adapter_status == "OFFLINE_ADAPTER_VERIFIED" for p in PRODUCT_REGISTRY)
-    assert status_map["sarvam-prism"].live_verification_status == "LIVE_SMOKE_VERIFIED"
-    assert status_map["dictate"].live_verification_status == "LIVE_PENDING_APPROVAL"
+    assert all(p.live_verification_status == "LIVE_SMOKE_VERIFIED" for p in PRODUCT_REGISTRY)
+    assert status_map["sarvam-prism"].live_calls_executed == 40
+    assert status_map["dictate"].live_calls_executed == 1
+    assert "or-IN only" in status_map["dictate"].eligibility_note
+    assert "requires_user_confirmation=True" in status_map["dictate"].eligibility_note
 
     with pytest.raises(SarvamValidationError, match="Unsupported Document AI language"):
         DocumentParseRequest(file_bytes=b"%PDF", filename="fr.pdf", language="fr-FR")

@@ -1,7 +1,9 @@
 """Active Sarvam product integration adapters (P3 / ratified 7-product target).
 
-Ratified 7-product target (all offline-adapter-verified; live verification only
-for Sarvam Prism n=1 Day 1 call, all other 6 products LIVE_PENDING_APPROVAL):
+Ratified 7-product target (all 7/7 offline-adapter-verified and historically
+`LIVE_SMOKE_VERIFIED` — exploratory smoke only, strictly locale-scoped; current
+public deployed app runs strictly keyless fixture-only with zero live API calls
+and no scientific certification, `APPROVED_PLAN_SHA256 = None`):
 Prism, Sarvam 105B, Saaras v4, Bulbul v4 Flash, Mayura / Sarvam Translate,
 Document AI (Sarvam Vision), and Dictate.
 

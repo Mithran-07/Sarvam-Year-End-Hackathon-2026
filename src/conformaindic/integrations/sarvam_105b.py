@@ -33,7 +33,7 @@ from conformaindic.integrations.common import (
 
 CHAT_COMPLETIONS_PATH = "/v2/chat/completions"
 DEFAULT_MODEL = "sarvam-105b"
-ALLOWED_REASONING_EFFORTS: tuple[str, ...] = ("low", "medium", "high")
+ALLOWED_REASONING_EFFORTS: tuple[str, ...] = ("none", "low", "medium", "high")
 INR_PER_1M_INPUT = 10.0
 INR_PER_1M_OUTPUT = 25.0
 
@@ -68,9 +68,9 @@ class ExplanationRequest:
     language_code: str
     decision: DecisionResult
     contract: StatisticalDecisionContract
-    max_tokens: int = 220
-    # `None` serializes explicitly as JSON `null`, disabling reasoning on sarvam-105b.
-    reasoning_effort: str | None = None
+    max_tokens: int = 512
+    # Explicitly send "none" by default: live sarvam-105b treated JSON null as omitted (thinking ON).
+    reasoning_effort: str | None = "none"
 
     def __post_init__(self) -> None:
         if not isinstance(self.utterance_excerpt, str) or len(self.utterance_excerpt) > 1000:
@@ -82,7 +82,7 @@ class ExplanationRequest:
             or self.reasoning_effort not in ALLOWED_REASONING_EFFORTS
         ):
             raise SarvamValidationError(
-                f"reasoning_effort must be None (disabled) or one of {ALLOWED_REASONING_EFFORTS}; "
+                f"reasoning_effort must be None or one of {ALLOWED_REASONING_EFFORTS}; "
                 f"got {self.reasoning_effort!r}."
             )
 
@@ -159,6 +159,75 @@ def validate_advisory_text(
     return tuple(flags)
 
 
+def _extract_usage_accounting(
+    body: Any,
+    *,
+    http_status: int | None = None,
+    api_key: str | None = None,
+) -> dict[str, Any]:
+    """Extract sanitized token-usage accounting before raising validation errors.
+
+    Returns ``usage_accounting_status='UNKNOWN'`` and ``estimated_inr=None`` when
+    usage is missing or invalid (never silently defaulting unknown cost to zero).
+    """
+    finish_reason: str | None = None
+    reasoning_present = False
+    req_id: str | None = None
+    p_tok: int | None = None
+    c_tok: int | None = None
+    est_inr: float | None = None
+    usage_status = "UNKNOWN"
+
+    if isinstance(body, dict):
+        choices = body.get("choices")
+        if isinstance(choices, list) and choices and isinstance(choices[0], dict):
+            first = choices[0]
+            fr_raw = first.get("finish_reason")
+            if isinstance(fr_raw, str):
+                finish_reason = fr_raw
+            msg = first.get("message")
+            if isinstance(msg, dict):
+                r_raw = msg.get("reasoning_content")
+                reasoning_present = isinstance(r_raw, str) and bool(r_raw.strip())
+        rid_raw = body.get("id")
+        if isinstance(rid_raw, str):
+            req_id = scrub_secret(rid_raw, api_key)
+        usage = body.get("usage")
+        if isinstance(usage, dict):
+            raw_p = usage.get("prompt_tokens")
+            raw_c = usage.get("completion_tokens")
+            valid_p = isinstance(raw_p, int) and not isinstance(raw_p, bool) and raw_p >= 0
+            valid_c = isinstance(raw_c, int) and not isinstance(raw_c, bool) and raw_c >= 0
+            if valid_p and valid_c:
+                p_tok = raw_p
+                c_tok = raw_c
+                est_inr = (p_tok * INR_PER_1M_INPUT + c_tok * INR_PER_1M_OUTPUT) / 1_000_000.0
+                usage_status = "MEASURED"
+
+    return {
+        "usage_accounting_status": usage_status,
+        "http_status": http_status,
+        "prompt_tokens": p_tok,
+        "completion_tokens": c_tok,
+        "estimated_inr": est_inr,
+        "finish_reason": finish_reason,
+        "reasoning_content_present": reasoning_present,
+        "request_id": req_id,
+    }
+
+
+def _raise_validation_with_usage(
+    message: str,
+    *,
+    http_status: int | None,
+    rejected_usage: dict[str, Any],
+) -> None:
+    err = SarvamValidationError(message)
+    err.status_code = http_status  # type: ignore[attr-defined]
+    err.rejected_usage = dict(rejected_usage)  # type: ignore[attr-defined]
+    raise err
+
+
 def parse_chat_explanation_response(
     body: Any,
     *,
@@ -166,54 +235,85 @@ def parse_chat_explanation_response(
     request: ExplanationRequest,
     latency_s: float,
     source_kind: str = "offline_fixture",
+    http_status: int | None = None,
+    api_key: str | None = None,
 ) -> AdvisoryExplanation:
+    usage_meta = _extract_usage_accounting(body, http_status=http_status, api_key=api_key)
     if source_kind not in ("offline_fixture", "live_api"):
-        raise SarvamValidationError(f"Invalid evidence source_kind: {source_kind!r}.")
+        _raise_validation_with_usage(
+            f"Invalid evidence source_kind: {source_kind!r}.",
+            http_status=http_status,
+            rejected_usage=usage_meta,
+        )
     if not isinstance(body, dict):
-        raise SarvamValidationError("Sarvam 105B response must be a JSON object.")
+        _raise_validation_with_usage(
+            "Sarvam 105B response must be a JSON object.",
+            http_status=http_status,
+            rejected_usage=usage_meta,
+        )
     choices = body.get("choices")
     if not isinstance(choices, list) or not choices:
-        raise SarvamValidationError("Sarvam 105B response missing non-empty choices list.")
+        _raise_validation_with_usage(
+            "Sarvam 105B response missing non-empty choices list.",
+            http_status=http_status,
+            rejected_usage=usage_meta,
+        )
     first = choices[0]
-    finish_reason_raw = first.get("finish_reason") if isinstance(first, dict) else None
-    finish_reason = finish_reason_raw if isinstance(finish_reason_raw, str) else None
+    finish_reason = usage_meta["finish_reason"]
+    reasoning_present = bool(usage_meta["reasoning_content_present"])
     msg = first.get("message") if isinstance(first, dict) else None
-    reasoning_raw = msg.get("reasoning_content") if isinstance(msg, dict) else None
-    reasoning_present = isinstance(reasoning_raw, str) and bool(reasoning_raw.strip())
     content = msg.get("content") if isinstance(msg, dict) else None
     if not isinstance(content, str) or not content.strip():
-        raise SarvamValidationError(
+        _raise_validation_with_usage(
             "Sarvam 105B choice[0].message.content must be non-empty string "
-            f"(finish_reason={finish_reason!r}, reasoning_content_present={reasoning_present})."
+            f"(finish_reason={finish_reason!r}, reasoning_content_present={reasoning_present}).",
+            http_status=http_status,
+            rejected_usage=usage_meta,
         )
     # Fail closed on truncated responses even when content is non-empty.
     if finish_reason is not None and finish_reason.strip().lower() == "length":
-        raise SarvamValidationError(
+        _raise_validation_with_usage(
             "Sarvam 105B response truncated "
-            f"(finish_reason='length', reasoning_content_present={reasoning_present})."
+            f"(finish_reason='length', reasoning_content_present={reasoning_present}).",
+            http_status=http_status,
+            rejected_usage=usage_meta,
         )
 
     usage = body.get("usage")
     if not isinstance(usage, dict):
-        raise SarvamValidationError("Sarvam 105B response missing usage object.")
+        _raise_validation_with_usage(
+            "Sarvam 105B response missing usage object.",
+            http_status=http_status,
+            rejected_usage=usage_meta,
+        )
     p_tok = usage.get("prompt_tokens")
     c_tok = usage.get("completion_tokens")
     if isinstance(p_tok, bool) or not isinstance(p_tok, int) or p_tok < 0:
-        raise SarvamValidationError(f"Invalid prompt_tokens: {p_tok!r}.")
+        _raise_validation_with_usage(
+            f"Invalid prompt_tokens: {p_tok!r}.",
+            http_status=http_status,
+            rejected_usage=usage_meta,
+        )
     if isinstance(c_tok, bool) or not isinstance(c_tok, int) or c_tok < 0:
-        raise SarvamValidationError(f"Invalid completion_tokens: {c_tok!r}.")
+        _raise_validation_with_usage(
+            f"Invalid completion_tokens: {c_tok!r}.",
+            http_status=http_status,
+            rejected_usage=usage_meta,
+        )
 
     flags = validate_advisory_text(
         content, decision=request.decision, contract=request.contract
     )
     if "ATTEMPTED_VERDICT_OVERRIDE" in flags or "PROHIBITED_GUARANTEE_CLAIM" in flags:
-        raise SarvamValidationError(
-            f"Advisory explanation rejected by safety guardrail: {list(flags)}."
+        _raise_validation_with_usage(
+            f"Advisory explanation rejected by safety guardrail: {list(flags)}.",
+            http_status=http_status,
+            rejected_usage=usage_meta,
         )
 
-    est_inr = (p_tok * INR_PER_1M_INPUT + c_tok * INR_PER_1M_OUTPUT) / 1_000_000.0
+    est_inr = float(usage_meta["estimated_inr"])
     model_name = body.get("model") if isinstance(body.get("model"), str) else expected_model
-    req_id = body.get("id") if isinstance(body.get("id"), str) else None
+    req_id = usage_meta["request_id"]
 
     return AdvisoryExplanation(
         model=model_name,
@@ -273,10 +373,12 @@ class Sarvam105BAdapter:
     def build_payload(self, req: ExplanationRequest) -> dict[str, Any]:
         sys_prompt = (
             "You are an advisory reliability explainer for ConformaIndic. "
-            "Explain the statistical decision outcome concisely in plain language. "
-            "Always cite the contract_version and bound outcome. "
-            "NEVER override the outcome, NEVER claim production certification, "
-            "and NEVER claim guaranteed 5% error or 100% accuracy."
+            "Write 2 to 3 concise plain-language sentences explaining why the bound outcome was chosen. "
+            "Always cite the exact contract_version and bound outcome verbatim. "
+            "State clearly that this is uncertified exploratory statistical screening requiring human confirmation "
+            "and that external actions remain blocked. "
+            "Do not suggest changing or overriding the outcome, and do not mention certification percentages, "
+            "error-rate guarantees, or absolute accuracy claims even in disclaimers."
         )
         user_payload = json.dumps(
             {
@@ -299,7 +401,7 @@ class Sarvam105BAdapter:
             ],
             "max_tokens": req.max_tokens,
             "temperature": 0.2,
-            # Emit key explicitly: omitting `reasoning_effort` enables thinking on sarvam-105b.
+            # Emit key explicitly: omitting `reasoning_effort` or sending null enables thinking on live sarvam-105b.
             "reasoning_effort": req.reasoning_effort,
         }
 
@@ -346,15 +448,28 @@ class Sarvam105BAdapter:
         try:
             body = resp.json()
         except ValueError as exc:
-            raise SarvamValidationError(
-                scrub_secret(f"Sarvam 105B invalid JSON response: {exc}", self._api_key)
-            ) from None
+            _raise_validation_with_usage(
+                scrub_secret(f"Sarvam 105B invalid JSON response: {exc}", self._api_key),
+                http_status=resp.status_code,
+                rejected_usage={
+                    "usage_accounting_status": "UNKNOWN",
+                    "http_status": resp.status_code,
+                    "prompt_tokens": None,
+                    "completion_tokens": None,
+                    "estimated_inr": None,
+                    "finish_reason": None,
+                    "reasoning_content_present": False,
+                    "request_id": None,
+                },
+            )
         parsed = parse_chat_explanation_response(
             body,
             expected_model=self.model,
             request=req,
             latency_s=latency_s,
             source_kind=source_kind,
+            http_status=resp.status_code,
+            api_key=self._api_key,
         )
         self.calls_succeeded += 1
         return parsed

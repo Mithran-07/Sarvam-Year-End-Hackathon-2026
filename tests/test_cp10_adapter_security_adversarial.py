@@ -14,7 +14,8 @@ Verifies:
 5. API keys / credentials never appear in error strings, exception attributes, repr(),
    or captured logs (including URL-encoded secrets).
 6. Token Factory is absent from active product registry/exports and cannot be activated
-   through `app_service.py`; Dictate is present as `OFFLINE_ADAPTER_VERIFIED / LIVE_PENDING_APPROVAL`.
+   through `app_service.py`; Dictate is present as `OFFLINE_ADAPTER_VERIFIED / LIVE_SMOKE_VERIFIED`
+   (1 historical exploratory `or-IN` call; not certified).
 7. Sarvam 105B advisory explanations cannot flip `REVIEW`/`ABSTAIN` to `ACCEPT`.
 """
 
@@ -507,7 +508,8 @@ def test_token_factory_excluded_from_active_exports_registry_and_app_service():
     assert "token-factory" not in status_map
     assert len(PRODUCT_REGISTRY) == 7
     assert status_map["dictate"].adapter_status == "OFFLINE_ADAPTER_VERIFIED"
-    assert status_map["dictate"].live_verification_status == "LIVE_PENDING_APPROVAL"
+    assert status_map["dictate"].live_verification_status == "LIVE_SMOKE_VERIFIED"
+    assert status_map["dictate"].live_calls_executed == 1
 
     # Cannot be activated via app_service.run_workbench
     with pytest.raises(TypeError):

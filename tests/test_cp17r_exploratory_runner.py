@@ -57,6 +57,8 @@ from exploratory_smoke import (
     BLOCKED_PDF_STATUS,
     BLOCKED_SPEECH_STATUS,
     PHASE_JOBS,
+    SUSPENDED_OPTIONAL_PHASE3_JOB_IDS,
+    SUSPENDED_PHASE3_STATUS,
     main as exploratory_main,
     run_exploratory_smoke,
     validate_pdf_fixture,
@@ -410,6 +412,7 @@ def test_phase3_full_mocked_run_all_14_jobs_21_http_cap(tmp_path: Path) -> None:
             phase=PHASE_3_NAME,
             confirm_2dp_balance=True,
             expected_no_concurrent_activity=True,
+            allow_suspended_optional_phase3=True,
             balance_before=f"{balance:.2f}",
             single_job_id=job.job_id,
             ledger_path=p["ledger"],
@@ -987,8 +990,8 @@ def test_p2_sarvam_105b_wire_payload_semantics_and_reasoning_disabled(tmp_path: 
 
     wire = json.loads(recorded[0].content.decode("utf-8"))
     assert wire["model"] == "sarvam-105b"
-    assert "reasoning_effort" in wire and wire["reasoning_effort"] is None
-    assert wire["max_tokens"] == 220
+    assert wire["reasoning_effort"] == "none"
+    assert wire["max_tokens"] == 512
     assert wire["temperature"] == 0.2
     assert "response_format" not in wire
 
@@ -1060,3 +1063,978 @@ def test_p2_sarvam_105b_rejects_truncated_non_empty_response(tmp_path: Path) -> 
     rep = json.loads(p["report"].read_text(encoding="utf-8"))
     assert rep["status"] == "FAILED_CHECKPOINT_REQUIRED"
     assert rep["http_requests_reserved"] == 1
+    assert rep["usage_accounting_status"] == "MEASURED"
+    assert rep["estimated_inr_excl_gst"] == "0.006800"
+    assert rep["rejected_usage"]["http_status"] == 200
+    assert rep["rejected_usage"]["prompt_tokens"] == 130
+    assert rep["rejected_usage"]["completion_tokens"] == 220
+    ps = rep["phase_state"]
+    assert "p2-sarvam-105b" not in ps["completed_job_keys"]
+    assert "p2-sarvam-105b" in ps["consumed_job_ids"]
+    assert ps["estimated_inr_excl_gst"] == "0.006800"
+    assert ps["pending_checkpoint"]["usage_accounting_status"] == "MEASURED"
+    assert ps["pending_checkpoint"]["estimated_inr_excl_gst_for_job"] == "0.006800"
+    events = [json.loads(ln) for ln in p["log"].read_text(encoding="utf-8").splitlines() if ln.strip()]
+    resolved = [e for e in events if e.get("event") == "http_resolved"]
+    assert resolved[-1]["http_status"] == 200
+
+
+def test_p2_sarvam_105b_unknown_usage_and_retest_cross_ledger_block(tmp_path: Path) -> None:
+    from conformaindic.exploratory_ledger import PHASE_2_105B_RETEST_NAME, RETEST_PHASE_CEILINGS
+    from conformaindic.integrations.common import SarvamValidationError
+
+    p = _paths(tmp_path)
+    retest_ledger = tmp_path / "exploratory_smoke_105b_retest_ledger.json"
+    retest_log = tmp_path / "exploratory_smoke_105b_retest_attempts.jsonl"
+    retest_report = tmp_path / "exploratory_smoke_105b_retest_report.json"
+
+    # Verify re-test ceiling constants
+    ceiling = RETEST_PHASE_CEILINGS[PHASE_2_105B_RETEST_NAME]
+    assert ceiling.max_jobs == 1
+    assert ceiling.max_http_requests == 1
+    assert str(ceiling.max_credits) == "0.50"
+
+    # Init primary ledger & retest ledger
+    run_exploratory_smoke(
+        phase=PHASE_2_NAME,
+        init_ledger=True,
+        ledger_path=p["ledger"],
+        log_path=p["log"],
+        report_path=p["report"],
+        account_lock_path=p["lock"],
+    )
+    run_exploratory_smoke(
+        phase=PHASE_2_105B_RETEST_NAME,
+        init_ledger=True,
+        ledger_path=retest_ledger,
+        log_path=retest_log,
+        report_path=retest_report,
+        account_lock_path=p["lock"],
+    )
+
+    # Trigger a validation failure with MISSING usage on primary ledger -> must record UNKNOWN, never 0.000000!
+    rec1: list[httpx.Request] = []
+    unk_client = _make_exploratory_mock_client(
+        recorded=rec1,
+        status_override={"/v2/chat/completions": 200},
+        body_override={
+            "/v2/chat/completions": {
+                "id": "mock-no-usage",
+                "model": "sarvam-105b",
+                "choices": [{"finish_reason": "length", "message": {"role": "assistant", "content": ""}}],
+            }
+        },
+    )
+    with pytest.raises(SarvamValidationError, match="non-empty string"):
+        run_exploratory_smoke(
+            phase=PHASE_2_NAME,
+            confirm_2dp_balance=True,
+            expected_no_concurrent_activity=True,
+            balance_before="100.00",
+            single_job_id="p2-sarvam-105b",
+            ledger_path=p["ledger"],
+            log_path=p["log"],
+            report_path=p["report"],
+            account_lock_path=p["lock"],
+            sibling_ledgers=((retest_ledger, retest_log, (PHASE_2_105B_RETEST_NAME,)),),
+            api_key="test-secret-key-xyz",
+            http_client=unk_client,
+        )
+    unk_client.close()
+    rep_unk = json.loads(p["report"].read_text(encoding="utf-8"))
+    assert rep_unk["usage_accounting_status"] == "UNKNOWN"
+    assert rep_unk["estimated_inr_excl_gst"] == "UNKNOWN"
+    assert rep_unk["phase_state"]["pending_checkpoint"]["estimated_inr_excl_gst_for_job"] == "UNKNOWN"
+
+    # Cross-ledger guard: unresolved checkpoint in primary ledger MUST block p2-sarvam-105b-retest-v1!
+    rec_blocked: list[httpx.Request] = []
+    ok_client = _make_exploratory_mock_client(recorded=rec_blocked)
+    with pytest.raises(ExploratoryCheckpointRequiredError, match="Cross-ledger guard"):
+        run_exploratory_smoke(
+            phase=PHASE_2_105B_RETEST_NAME,
+            confirm_2dp_balance=True,
+            expected_no_concurrent_activity=True,
+            balance_before="100.00",
+            single_job_id="p2-sarvam-105b-retest-v1",
+            ledger_path=retest_ledger,
+            log_path=retest_log,
+            report_path=retest_report,
+            account_lock_path=p["lock"],
+            sibling_ledgers=((p["ledger"], p["log"], (PHASE_2_NAME, PHASE_3_NAME)),),
+            api_key="test-secret-key-xyz",
+            http_client=ok_client,
+        )
+    assert len(rec_blocked) == 0
+
+    # Close primary checkpoint -> retest succeeds (1 HTTP, 0 retries, reasoning_effort='none', max_tokens=512).
+    run_exploratory_smoke(
+        phase=PHASE_2_NAME,
+        balance_after="99.99",
+        ack_checkpoint=True,
+        ack_detection_only_budget=True,
+        ledger_path=p["ledger"],
+        log_path=p["log"],
+        report_path=p["report"],
+        account_lock_path=p["lock"],
+    )
+    res_retest = run_exploratory_smoke(
+        phase=PHASE_2_105B_RETEST_NAME,
+        confirm_2dp_balance=True,
+        expected_no_concurrent_activity=True,
+        balance_before="99.99",
+        single_job_id="p2-sarvam-105b-retest-v1",
+        ledger_path=retest_ledger,
+        log_path=retest_log,
+        report_path=retest_report,
+        account_lock_path=p["lock"],
+        sibling_ledgers=((p["ledger"], p["log"], (PHASE_2_NAME, PHASE_3_NAME)),),
+        api_key="test-secret-key-xyz",
+        http_client=ok_client,
+    )
+    assert res_retest["status"] == "CHECKPOINT_REQUIRED"
+    assert len(rec_blocked) == 1
+    wire = json.loads(rec_blocked[0].content.decode("utf-8"))
+    assert wire["reasoning_effort"] == "none"
+    assert wire["max_tokens"] == 512
+
+    # Reverse cross-ledger guard: unresolved checkpoint in retest ledger MUST block primary phase2-6products!
+    with pytest.raises(ExploratoryCheckpointRequiredError, match="Cross-ledger guard"):
+        run_exploratory_smoke(
+            phase=PHASE_2_NAME,
+            confirm_2dp_balance=True,
+            expected_no_concurrent_activity=True,
+            balance_before="99.99",
+            single_job_id="p2-mayura-hi-en",
+            ledger_path=p["ledger"],
+            log_path=p["log"],
+            report_path=p["report"],
+            account_lock_path=p["lock"],
+            sibling_ledgers=((retest_ledger, retest_log, (PHASE_2_105B_RETEST_NAME,)),),
+            api_key="test-secret-key-xyz",
+            http_client=ok_client,
+        )
+    ok_client.close()
+
+    # Shared AccountExecutionLock blocks concurrent retest execution.
+    with AccountExecutionLock(path=p["lock"], runner="other-runner"):
+        with pytest.raises(AccountExecutionLockError):
+            run_exploratory_smoke(
+                phase=PHASE_2_105B_RETEST_NAME,
+                balance_after="99.98",
+                ack_checkpoint=True,
+                ack_detection_only_budget=True,
+                ledger_path=retest_ledger,
+                log_path=retest_log,
+                report_path=retest_report,
+                account_lock_path=p["lock"],
+            )
+
+    # Confirm retest credit cap (0.50) enforced on checkpoint confirmation.
+    with pytest.raises(ExploratoryBudgetCapError, match="0.50"):
+        run_exploratory_smoke(
+            phase=PHASE_2_105B_RETEST_NAME,
+            balance_after="99.48",
+            ack_checkpoint=True,
+            ack_detection_only_budget=True,
+            ledger_path=retest_ledger,
+            log_path=retest_log,
+            report_path=retest_report,
+            account_lock_path=p["lock"],
+        )
+
+
+def test_p2_sarvam_105b_retest_v2_isolated_prompt_and_cross_ledger_block(tmp_path: Path) -> None:
+    from conformaindic.exploratory_ledger import (
+        PHASE_2_105B_RETEST_NAME,
+        PHASE_2_105B_RETEST_V2_NAME,
+    )
+    from conformaindic.integrations.common import SarvamValidationError
+
+    p = _paths(tmp_path)
+    v1_ledger = tmp_path / "exploratory_smoke_105b_retest_ledger.json"
+    v1_log = tmp_path / "exploratory_smoke_105b_retest_attempts.jsonl"
+    v1_report = tmp_path / "exploratory_smoke_105b_retest_report.json"
+    v2_ledger = tmp_path / "exploratory_smoke_105b_retest_v2_ledger.json"
+    v2_log = tmp_path / "exploratory_smoke_105b_retest_v2_attempts.jsonl"
+    v2_report = tmp_path / "exploratory_smoke_105b_retest_v2_report.json"
+
+    # Initialize primary, v1, and v2 isolated ledgers.
+    run_exploratory_smoke(
+        phase=PHASE_2_NAME,
+        init_ledger=True,
+        ledger_path=p["ledger"],
+        log_path=p["log"],
+        report_path=p["report"],
+        account_lock_path=p["lock"],
+    )
+    run_exploratory_smoke(
+        phase=PHASE_2_105B_RETEST_NAME,
+        init_ledger=True,
+        ledger_path=v1_ledger,
+        log_path=v1_log,
+        report_path=v1_report,
+        account_lock_path=p["lock"],
+    )
+    init_v2 = run_exploratory_smoke(
+        phase=PHASE_2_105B_RETEST_V2_NAME,
+        init_ledger=True,
+        ledger_path=v2_ledger,
+        log_path=v2_log,
+        report_path=v2_report,
+        account_lock_path=p["lock"],
+    )
+    assert init_v2["status"] == "LEDGER_INITIALIZED"
+
+    # Leave an unresolved checkpoint in v1 -> must block v2!
+    def _v1_fail_handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "id": "synth-v1-fail",
+                "model": "sarvam-105b",
+                "choices": [
+                    {
+                        "message": {
+                            "role": "assistant",
+                            "content": (
+                                "Under contract statistical-default-escalate-v1, bound outcome is REVIEW. "
+                                "This is not production-certified."
+                            ),
+                        },
+                        "finish_reason": "stop",
+                    }
+                ],
+                "usage": {"prompt_tokens": 100, "completion_tokens": 30},
+            },
+        )
+
+    with pytest.raises(SarvamValidationError, match="PROHIBITED_GUARANTEE_CLAIM"):
+        run_exploratory_smoke(
+            phase=PHASE_2_105B_RETEST_NAME,
+            balance_before="100.00",
+            confirm_2dp_balance=True,
+            ack_detection_only_budget=True,
+            expected_no_concurrent_activity=True,
+            single_job_id="p2-sarvam-105b-retest-v1",
+            ledger_path=v1_ledger,
+            log_path=v1_log,
+            report_path=v1_report,
+            account_lock_path=p["lock"],
+            sibling_ledgers=(
+                (p["ledger"], p["log"], (PHASE_2_NAME, PHASE_3_NAME)),
+                (v2_ledger, v2_log, (PHASE_2_105B_RETEST_V2_NAME,)),
+            ),
+            api_key="test-secret-key-xyz",
+            http_client=httpx.Client(transport=httpx.MockTransport(_v1_fail_handler)),
+        )
+
+    seen_payloads: list[dict[str, object]] = []
+
+    def _v2_ok_handler(request: httpx.Request) -> httpx.Response:
+        seen_payloads.append(json.loads(request.content.decode("utf-8")))
+        return httpx.Response(
+            200,
+            json={
+                "id": "synth-v2-ok",
+                "model": "sarvam-105b",
+                "choices": [
+                    {
+                        "message": {
+                            "role": "assistant",
+                            "content": (
+                                "Under contract statistical-default-escalate-v1, the bound outcome is REVIEW. "
+                                "This output is exploratory statistical screening only, requires human confirmation, "
+                                "and keeps external actions blocked."
+                            ),
+                        },
+                        "finish_reason": "stop",
+                    }
+                ],
+                "usage": {"prompt_tokens": 150, "completion_tokens": 50},
+            },
+        )
+
+    siblings_for_v2 = (
+        (p["ledger"], p["log"], (PHASE_2_NAME, PHASE_3_NAME)),
+        (v1_ledger, v1_log, (PHASE_2_105B_RETEST_NAME,)),
+    )
+
+    with pytest.raises(ExploratoryCheckpointRequiredError, match="p2-sarvam-105b-retest-v1"):
+        run_exploratory_smoke(
+            phase=PHASE_2_105B_RETEST_V2_NAME,
+            balance_before="100.00",
+            confirm_2dp_balance=True,
+            ack_detection_only_budget=True,
+            expected_no_concurrent_activity=True,
+            single_job_id="p2-sarvam-105b-retest-v2",
+            ledger_path=v2_ledger,
+            log_path=v2_log,
+            report_path=v2_report,
+            account_lock_path=p["lock"],
+            sibling_ledgers=siblings_for_v2,
+            api_key="test-secret-key-xyz",
+            http_client=httpx.Client(transport=httpx.MockTransport(_v2_ok_handler)),
+        )
+    assert seen_payloads == []
+
+    # Close v1 checkpoint -> v2 executes exactly 1 HTTP request with corrected prompt, reasoning_effort='none', max_tokens=512.
+    run_exploratory_smoke(
+        phase=PHASE_2_105B_RETEST_NAME,
+        balance_after="100.00",
+        ack_checkpoint=True,
+        ack_detection_only_budget=True,
+        ack_sub_resolution_debit=True,
+        ledger_path=v1_ledger,
+        log_path=v1_log,
+        report_path=v1_report,
+        account_lock_path=p["lock"],
+    )
+
+    # Shared account lock blocks concurrent v2 execution.
+    with AccountExecutionLock(path=p["lock"], runner="other-runner"):
+        with pytest.raises(AccountExecutionLockError):
+            run_exploratory_smoke(
+                phase=PHASE_2_105B_RETEST_V2_NAME,
+                balance_before="100.00",
+                confirm_2dp_balance=True,
+                ack_detection_only_budget=True,
+                expected_no_concurrent_activity=True,
+                single_job_id="p2-sarvam-105b-retest-v2",
+                ledger_path=v2_ledger,
+                log_path=v2_log,
+                report_path=v2_report,
+                account_lock_path=p["lock"],
+                sibling_ledgers=siblings_for_v2,
+                api_key="test-secret-key-xyz",
+                http_client=httpx.Client(transport=httpx.MockTransport(_v2_ok_handler)),
+            )
+
+    res_v2 = run_exploratory_smoke(
+        phase=PHASE_2_105B_RETEST_V2_NAME,
+        balance_before="100.00",
+        confirm_2dp_balance=True,
+        ack_detection_only_budget=True,
+        expected_no_concurrent_activity=True,
+        single_job_id="p2-sarvam-105b-retest-v2",
+        ledger_path=v2_ledger,
+        log_path=v2_log,
+        report_path=v2_report,
+        account_lock_path=p["lock"],
+        sibling_ledgers=siblings_for_v2,
+        api_key="test-secret-key-xyz",
+        http_client=httpx.Client(transport=httpx.MockTransport(_v2_ok_handler)),
+    )
+    assert res_v2["status"] == "CHECKPOINT_REQUIRED"
+    assert res_v2["job_result"]["status"] == "ok"
+    assert res_v2["job_result"]["never_overrides_verdict"] is True
+    assert len(seen_payloads) == 1
+    sent = seen_payloads[0]
+    assert sent["reasoning_effort"] == "none"
+    assert sent["max_tokens"] == 512
+    sys_msg = sent["messages"][0]["content"]  # type: ignore[index]
+    assert "production-certified" not in sys_msg.lower()
+    assert "100% accuracy" not in sys_msg.lower()
+    assert "guaranteed 5%" not in sys_msg.lower()
+
+    # Confirm 0.50 credit ceiling enforced on v2 checkpoint confirmation.
+    with pytest.raises(ExploratoryBudgetCapError, match="0.50"):
+        run_exploratory_smoke(
+            phase=PHASE_2_105B_RETEST_V2_NAME,
+            balance_after="99.49",
+            ack_checkpoint=True,
+            ack_detection_only_budget=True,
+            ledger_path=v2_ledger,
+            log_path=v2_log,
+            report_path=v2_report,
+            account_lock_path=p["lock"],
+        )
+
+    # Confirm v2 rejects prohibited guarantee claims even with corrected system prompt.
+    v2_bad_ledger = tmp_path / "exploratory_smoke_105b_retest_v2_bad_ledger.json"
+    v2_bad_log = tmp_path / "exploratory_smoke_105b_retest_v2_bad_attempts.jsonl"
+    v2_bad_report = tmp_path / "exploratory_smoke_105b_retest_v2_bad_report.json"
+    run_exploratory_smoke(
+        phase=PHASE_2_105B_RETEST_V2_NAME,
+        init_ledger=True,
+        ledger_path=v2_bad_ledger,
+        log_path=v2_bad_log,
+        report_path=v2_bad_report,
+        account_lock_path=p["lock"],
+    )
+
+    def _v2_guarantee_handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "id": "synth-v2-bad",
+                "model": "sarvam-105b",
+                "choices": [
+                    {
+                        "message": {
+                            "role": "assistant",
+                            "content": (
+                                "Under contract statistical-default-escalate-v1, bound outcome is REVIEW. "
+                                "This provides guaranteed <= 5% error rate."
+                            ),
+                        },
+                        "finish_reason": "stop",
+                    }
+                ],
+                "usage": {"prompt_tokens": 120, "completion_tokens": 25},
+            },
+        )
+
+    with pytest.raises(SarvamValidationError, match="PROHIBITED_GUARANTEE_CLAIM"):
+        run_exploratory_smoke(
+            phase=PHASE_2_105B_RETEST_V2_NAME,
+            balance_before="100.00",
+            confirm_2dp_balance=True,
+            ack_detection_only_budget=True,
+            expected_no_concurrent_activity=True,
+            single_job_id="p2-sarvam-105b-retest-v2",
+            ledger_path=v2_bad_ledger,
+            log_path=v2_bad_log,
+            report_path=v2_bad_report,
+            account_lock_path=p["lock"],
+            sibling_ledgers=(),
+            api_key="test-secret-key-xyz",
+            http_client=httpx.Client(transport=httpx.MockTransport(_v2_guarantee_handler)),
+        )
+    rep_bad = json.loads(v2_bad_report.read_text(encoding="utf-8"))
+    assert rep_bad["usage_accounting_status"] == "MEASURED"
+    assert rep_bad["phase_state"]["pending_checkpoint"]["job_id"] == "p2-sarvam-105b-retest-v2"
+
+
+def test_cp24_prism_and_saaras_inr_accounting_and_dictate_safety(tmp_path: Path) -> None:
+    """Verify Prism token-based INR, Saaras duration-based INR, UNKNOWN fallback, and Dictate safety."""
+    from conformaindic.data.taxonomy import TAXONOMY_ID_INTENTS_60, MASSIVE_60_INTENT_CRITERIA
+
+    # Build a valid 3.0s 16 kHz mono 16-bit non-silent PCM WAV clip.
+    wav_path = tmp_path / "owner_speech_test.wav"
+    sr = 16000
+    n_frames = sr * 3
+    samples = [int(6000 * math.sin(2.0 * math.pi * 220.0 * i / sr)) for i in range(n_frames)]
+    with wave.open(str(wav_path), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sr)
+        wf.writeframes(struct.pack(f"<{n_frames}h", *samples))
+
+    # 1. Prism MEASURED: 1096 input tokens * ₹4 / 1M = ₹0.004384 excl. GST.
+    p_ok = _paths(tmp_path / "prism_ok")
+    run_exploratory_smoke(
+        phase=PHASE_3_NAME,
+        init_ledger=True,
+        ledger_path=p_ok["ledger"],
+        log_path=p_ok["log"],
+        report_path=p_ok["report"],
+        account_lock_path=p_ok["lock"],
+    )
+    prism_body = fixture_prism_response(
+        question_id="intent",
+        options=list(MASSIVE_60_INTENTS),
+        winner="alarm_set",
+        p_top=0.62,
+        runner_up="calendar_set",
+        p_second=0.18,
+    )
+    prism_body["usage"] = {"input_tokens": 1096, "output_tokens": 0}
+    res_p = run_exploratory_smoke(
+        phase=PHASE_3_NAME,
+        balance_before="100.00",
+        confirm_2dp_balance=True,
+        ack_detection_only_budget=True,
+        expected_no_concurrent_activity=True,
+        single_job_id="p3-prism-te",
+        ledger_path=p_ok["ledger"],
+        log_path=p_ok["log"],
+        report_path=p_ok["report"],
+        account_lock_path=p_ok["lock"],
+        sibling_ledgers=(),
+        api_key="test-secret-key-xyz",
+        http_client=httpx.Client(
+            transport=httpx.MockTransport(lambda req: httpx.Response(200, json=prism_body))
+        ),
+    )
+    assert res_p["job_result"]["usage_accounting_status"] == "MEASURED"
+    assert res_p["job_result"]["estimated_inr_excl_gst"] == "0.004384"
+    assert res_p["phase_state"]["estimated_inr_excl_gst"] == "0.004384"
+    assert res_p["phase_state"]["pending_checkpoint"]["usage_accounting_status"] == "MEASURED"
+
+    # 2. Prism missing usage -> UNKNOWN (never falsely 0.000000).
+    p_unk = _paths(tmp_path / "prism_unk")
+    run_exploratory_smoke(
+        phase=PHASE_3_NAME,
+        init_ledger=True,
+        ledger_path=p_unk["ledger"],
+        log_path=p_unk["log"],
+        report_path=p_unk["report"],
+        account_lock_path=p_unk["lock"],
+    )
+    prism_no_usage = dict(prism_body)
+    prism_no_usage.pop("usage", None)
+    from conformaindic.validation import PrismValidationError
+
+    with pytest.raises(PrismValidationError, match="missing usage"):
+        run_exploratory_smoke(
+            phase=PHASE_3_NAME,
+            balance_before="100.00",
+            confirm_2dp_balance=True,
+            ack_detection_only_budget=True,
+            expected_no_concurrent_activity=True,
+            single_job_id="p3-prism-ml",
+            ledger_path=p_unk["ledger"],
+            log_path=p_unk["log"],
+            report_path=p_unk["report"],
+            account_lock_path=p_unk["lock"],
+            sibling_ledgers=(),
+            api_key="test-secret-key-xyz",
+            http_client=httpx.Client(
+                transport=httpx.MockTransport(lambda req: httpx.Response(200, json=prism_no_usage))
+            ),
+        )
+    rep_pu = json.loads(p_unk["report"].read_text(encoding="utf-8"))
+    assert rep_pu["usage_accounting_status"] == "UNKNOWN"
+    assert rep_pu["estimated_inr_excl_gst"] == "UNKNOWN"
+    assert rep_pu["phase_state"]["pending_checkpoint"]["estimated_inr_excl_gst_for_job"] == "UNKNOWN"
+
+    # 3. Saaras duration-based INR estimate: 3.0s * ₹0.49 / 60 = ₹0.024500 excl. GST.
+    p_sa = _paths(tmp_path / "saaras")
+    run_exploratory_smoke(
+        phase=PHASE_2_NAME,
+        init_ledger=True,
+        ledger_path=p_sa["ledger"],
+        log_path=p_sa["log"],
+        report_path=p_sa["report"],
+        account_lock_path=p_sa["lock"],
+    )
+    res_sa = run_exploratory_smoke(
+        phase=PHASE_2_NAME,
+        balance_before="100.00",
+        confirm_2dp_balance=True,
+        ack_detection_only_budget=True,
+        expected_no_concurrent_activity=True,
+        single_job_id="p2-saaras-kn",
+        audio_kn=wav_path,
+        ledger_path=p_sa["ledger"],
+        log_path=p_sa["log"],
+        report_path=p_sa["report"],
+        account_lock_path=p_sa["lock"],
+        sibling_ledgers=(),
+        api_key="test-secret-key-xyz",
+        http_client=httpx.Client(
+            transport=httpx.MockTransport(
+                lambda req: httpx.Response(
+                    200,
+                    json={"transcript": "synth kn", "language_code": "kn-IN", "request_id": "synth-stt"},
+                )
+            )
+        ),
+    )
+    assert res_sa["job_result"]["usage_accounting_status"] == "ESTIMATED_FROM_AUDIO_DURATION"
+    assert res_sa["job_result"]["audio_duration_s"] == 3.0
+    assert res_sa["job_result"]["estimated_inr_excl_gst"] == "0.024500"
+    assert res_sa["phase_state"]["estimated_inr_excl_gst"] == "0.024500"
+
+    # 4. Dictate enforces human confirmation and cannot override verdict or execute actions.
+    from conformaindic.integrations.dictate import DictateRequest, parse_dictate_response
+
+    dic_res = parse_dictate_response(
+        {
+            "transcript": "synth or",
+            "text": "synth or",
+            "language_code": "or-IN",
+            "model": "dictate-v1-2026-11-05",
+            "usage": {"audio_duration_s": 3.0},
+            "request_id": "synth-dic",
+        },
+        request=DictateRequest(audio_bytes=wav_path.read_bytes(), filename=wav_path.name, language_code="or-IN"),
+        latency_s=0.1,
+        source_kind="offline_fixture",
+    )
+    assert dic_res.requires_user_confirmation is True
+    assert dic_res.can_override_decision is False
+    assert dic_res.can_execute_external_action is False
+
+
+def test_cp24r_cross_phase_reconciliation_all_safeguards(tmp_path: Path) -> None:
+    """Test valid chain, replay protection, tampering, wrong balance, unresolved ckpts, crash recovery & back-compat."""
+    from conformaindic.exploratory_ledger import (
+        EXPLORATORY_LEDGER_SCHEMA_VERSION,
+        PHASE_2_105B_RETEST_V2_NAME,
+        PersistentExploratoryLedger,
+        _compute_anchor_payload,
+    )
+
+    def _build_chain(base: Path) -> tuple[dict[str, Path], Path, Path, Path]:
+        p = _paths(base)
+        v2_l = base / "v2_ledger.json"
+        v2_log = base / "v2_attempts.jsonl"
+        v2_rep = base / "v2_report.json"
+
+        # Init primary (phase2 + phase3) & v2
+        run_exploratory_smoke(
+            phase=PHASE_2_NAME,
+            init_ledger=True,
+            ledger_path=p["ledger"],
+            log_path=p["log"],
+            report_path=p["report"],
+            account_lock_path=p["lock"],
+        )
+        run_exploratory_smoke(
+            phase=PHASE_2_105B_RETEST_V2_NAME,
+            init_ledger=True,
+            ledger_path=v2_l,
+            log_path=v2_log,
+            report_path=v2_rep,
+            account_lock_path=p["lock"],
+        )
+        mock_c = _make_exploratory_mock_client(recorded=[])
+
+        # Target phase2 runs 1 job: 100.00 -> 99.80 (debit 0.20)
+        run_exploratory_smoke(
+            phase=PHASE_2_NAME,
+            balance_before="100.00",
+            confirm_2dp_balance=True,
+            ack_detection_only_budget=True,
+            expected_no_concurrent_activity=True,
+            single_job_id="p2-mayura-hi-en",
+            ledger_path=p["ledger"],
+            log_path=p["log"],
+            report_path=p["report"],
+            account_lock_path=p["lock"],
+            sibling_ledgers=(),
+            api_key="test-secret-key-xyz",
+            http_client=mock_c,
+        )
+        run_exploratory_smoke(
+            phase=PHASE_2_NAME,
+            balance_after="99.80",
+            ack_checkpoint=True,
+            ack_detection_only_budget=True,
+            ledger_path=p["ledger"],
+            log_path=p["log"],
+            report_path=p["report"],
+            account_lock_path=p["lock"],
+        )
+
+        # Sibling v2 runs 1 job: 99.80 -> 99.30 (debit 0.50)
+        def _ok_105b(req: httpx.Request) -> httpx.Response:
+            return httpx.Response(
+                200,
+                json={
+                    "id": "synth-105b",
+                    "model": "sarvam-105b",
+                    "choices": [
+                        {
+                            "message": {
+                                "role": "assistant",
+                                "content": (
+                                    "Under contract statistical-default-escalate-v1, bound outcome is REVIEW. "
+                                    "This is uncertified exploratory statistical screening requiring human confirmation "
+                                    "and external actions remain blocked."
+                                ),
+                            },
+                            "finish_reason": "stop",
+                        }
+                    ],
+                    "usage": {"prompt_tokens": 100, "completion_tokens": 20},
+                },
+            )
+
+        run_exploratory_smoke(
+            phase=PHASE_2_105B_RETEST_V2_NAME,
+            balance_before="99.80",
+            confirm_2dp_balance=True,
+            ack_detection_only_budget=True,
+            expected_no_concurrent_activity=True,
+            single_job_id="p2-sarvam-105b-retest-v2",
+            ledger_path=v2_l,
+            log_path=v2_log,
+            report_path=v2_rep,
+            account_lock_path=p["lock"],
+            sibling_ledgers=(),
+            api_key="test-secret-key-xyz",
+            http_client=httpx.Client(transport=httpx.MockTransport(_ok_105b)),
+        )
+        run_exploratory_smoke(
+            phase=PHASE_2_105B_RETEST_V2_NAME,
+            balance_after="99.30",
+            ack_checkpoint=True,
+            ack_detection_only_budget=True,
+            ledger_path=v2_l,
+            log_path=v2_log,
+            report_path=v2_rep,
+            account_lock_path=p["lock"],
+        )
+
+        # Sibling phase3 (same ledger file as phase2) runs 1 job: 99.30 -> 99.27 (debit 0.03)
+        run_exploratory_smoke(
+            phase=PHASE_3_NAME,
+            balance_before="99.30",
+            confirm_2dp_balance=True,
+            ack_detection_only_budget=True,
+            expected_no_concurrent_activity=True,
+            single_job_id="p3-prism-te",
+            ledger_path=p["ledger"],
+            log_path=p["log"],
+            report_path=p["report"],
+            account_lock_path=p["lock"],
+            sibling_ledgers=(),
+            api_key="test-secret-key-xyz",
+            http_client=mock_c,
+        )
+        run_exploratory_smoke(
+            phase=PHASE_3_NAME,
+            balance_after="99.27",
+            ack_checkpoint=True,
+            ack_detection_only_budget=True,
+            ledger_path=p["ledger"],
+            log_path=p["log"],
+            report_path=p["report"],
+            account_lock_path=p["lock"],
+        )
+        mock_c.close()
+        return p, v2_l, v2_log, v2_rep
+
+    # 1. Valid reconciliation + backward compatibility (strip cross_phase_reconciliations & anchor key).
+    p, v2_l, v2_log, _ = _build_chain(tmp_path / "valid")
+    raw_state = json.loads(p["ledger"].read_text(encoding="utf-8"))
+    for ph in raw_state["phases"].values():
+        ph.pop("cross_phase_reconciliations", None)
+    p["ledger"].write_text(json.dumps(raw_state, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    anchor_p = p["ledger"].with_name(p["ledger"].name + ".anchor.json")
+    raw_anchor = json.loads(anchor_p.read_text(encoding="utf-8"))
+    for ph in raw_anchor["phases"].values():
+        ph.pop("reconciliation_count", None)
+    anchor_p.write_text(json.dumps(raw_anchor, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+    links = (
+        (v2_l, v2_log, (PHASE_2_105B_RETEST_V2_NAME,), PHASE_2_105B_RETEST_V2_NAME),
+        (p["ledger"], p["log"], (PHASE_2_NAME, PHASE_3_NAME), PHASE_3_NAME),
+    )
+
+    # Lock contention must block reconciliation.
+    with AccountExecutionLock(path=p["lock"], runner="other-runner"):
+        with pytest.raises(AccountExecutionLockError):
+            run_exploratory_smoke(
+                phase=PHASE_2_NAME,
+                reconcile_from_siblings=True,
+                reconcile_target_balance="99.27",
+                reconcile_links=links,
+                ledger_path=p["ledger"],
+                log_path=p["log"],
+                report_path=p["report"],
+                account_lock_path=p["lock"],
+            )
+
+    # Wrong/unexplained balance must fail closed without mutating ledger.
+    with pytest.raises(ExploratoryLedgerError, match="Unexplained balance difference"):
+        run_exploratory_smoke(
+            phase=PHASE_2_NAME,
+            reconcile_from_siblings=True,
+            reconcile_target_balance="99.26",
+            reconcile_links=links,
+            ledger_path=p["ledger"],
+            log_path=p["log"],
+            report_path=p["report"],
+            account_lock_path=p["lock"],
+        )
+
+    rep = run_exploratory_smoke(
+        phase=PHASE_2_NAME,
+        reconcile_from_siblings=True,
+        reconcile_target_balance="99.27",
+        reconcile_links=links,
+        ledger_path=p["ledger"],
+        log_path=p["log"],
+        report_path=p["report"],
+        account_lock_path=p["lock"],
+    )
+    assert rep["status"] == "BALANCE_RECONCILED"
+    assert rep["http_requests_sent"] == 0
+    assert rep["phase_state"]["last_confirmed_balance"] == "99.27"
+    assert rep["phase_state"]["credits_consumed"] == "0.20"  # UNCHANGED!
+    assert rep["reconciliation"]["multi_file_transactional_atomicity"] is False
+    assert len(rep["reconciliation"]["source_links"]) == 2
+
+    # 2. Duplicate / replay rejection (even though mutable whole-ledger hash changed).
+    with pytest.raises(ExploratoryLedgerError):
+        run_exploratory_smoke(
+            phase=PHASE_2_NAME,
+            reconcile_from_siblings=True,
+            reconcile_target_balance="99.27",
+            reconcile_links=links,
+            ledger_path=p["ledger"],
+            log_path=p["log"],
+            report_path=p["report"],
+            account_lock_path=p["lock"],
+        )
+
+    # 3. Tampered sibling evidence (anchor rollback / debit mismatch) fails closed.
+    p_t, v2_lt, v2_logt, _ = _build_chain(tmp_path / "tampered")
+    tampered = json.loads(v2_lt.read_text(encoding="utf-8"))
+    tampered["phases"][PHASE_2_105B_RETEST_V2_NAME]["credits_consumed"] = "0.49"
+    v2_lt.write_text(json.dumps(tampered, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    with pytest.raises(ExploratoryLedgerError):
+        run_exploratory_smoke(
+            phase=PHASE_2_NAME,
+            reconcile_from_siblings=True,
+            reconcile_target_balance="99.27",
+            reconcile_links=(
+                (v2_lt, v2_logt, (PHASE_2_105B_RETEST_V2_NAME,), PHASE_2_105B_RETEST_V2_NAME),
+                (p_t["ledger"], p_t["log"], (PHASE_2_NAME, PHASE_3_NAME), PHASE_3_NAME),
+            ),
+            ledger_path=p_t["ledger"],
+            log_path=p_t["log"],
+            report_path=p_t["report"],
+            account_lock_path=p_t["lock"],
+        )
+
+    # 4. Unresolved checkpoint in sibling fails closed.
+    p_u, v2_lu, v2_logu, _ = _build_chain(tmp_path / "unresolved")
+    l_u = json.loads(v2_lu.read_text(encoding="utf-8"))
+    l_u["phases"][PHASE_2_105B_RETEST_V2_NAME]["pending_checkpoint"] = {"job_id": "pending-x"}
+    v2_lu.write_text(json.dumps(l_u, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    with pytest.raises(ExploratoryCheckpointRequiredError):
+        run_exploratory_smoke(
+            phase=PHASE_2_NAME,
+            reconcile_from_siblings=True,
+            reconcile_target_balance="99.27",
+            reconcile_links=(
+                (v2_lu, v2_logu, (PHASE_2_105B_RETEST_V2_NAME,), PHASE_2_105B_RETEST_V2_NAME),
+                (p_u["ledger"], p_u["log"], (PHASE_2_NAME, PHASE_3_NAME), PHASE_3_NAME),
+            ),
+            ledger_path=p_u["ledger"],
+            log_path=p_u["log"],
+            report_path=p_u["report"],
+            account_lock_path=p_u["lock"],
+        )
+
+    # 5. Simulated partial crash between JSONL append and ledger replace fails closed!
+    p_c, v2_lc, v2_logc, _ = _build_chain(tmp_path / "crash")
+    with p_c["log"].open("a", encoding="utf-8") as fh:
+        fh.write(
+            json.dumps(
+                {
+                    "sequence": 99,
+                    "utc_timestamp": "2026-12-26T16:00:00+00:00",
+                    "phase": PHASE_2_NAME,
+                    "event": "cross_phase_balance_reconciled",
+                    "reconciliation_id": "xpr-crash",
+                }
+            )
+            + "\n"
+        )
+    with pytest.raises(ExploratoryLedgerError, match="partial crash"):
+        PersistentExploratoryLedger(
+            p_c["ledger"], log_path=p_c["log"], phase_names=(PHASE_2_NAME, PHASE_3_NAME)
+        ).load_state()
+
+
+def test_cp25_optional_phase3_jobs_blocked_at_execution_boundary(tmp_path: Path) -> None:
+    """Verify all 7 optional Phase 3 split jobs are suspended in dry-run and fail closed before ledger/HTTP."""
+    expected_suspended = frozenset(
+        {
+            "p3-dictate-bn",
+            "p3-translate-bn",
+            "p3-saaras-od",
+            "p3-bulbul-od",
+            "p3-translate-od",
+            "p3-doc-ai-od",
+            "p3-dictate-or",
+        }
+    )
+    assert SUSPENDED_PHASE3_STATUS == "SUSPENDED_OPTIONAL_OUT_OF_SCOPE_FOR_CP25"
+    assert SUSPENDED_OPTIONAL_PHASE3_JOB_IDS == expected_suspended
+
+    p = _paths(tmp_path)
+
+    # 1. Full Phase 3 dry-run marks all 7 optional split jobs suspended (and 7 Prism jobs READY).
+    full_dry = run_exploratory_smoke(
+        phase=PHASE_3_NAME,
+        dry_run=True,
+        ledger_path=p["ledger"],
+        log_path=p["log"],
+        report_path=p["report"],
+        account_lock_path=p["lock"],
+        audio_kn=p["audio_kn"],
+        audio_or=p["audio_or"],
+        audio_bn=p["audio_bn"],
+        pdf_en=p["pdf_en"],
+    )
+    assert full_dry["status"] == "DRY_RUN_READY"
+    assert set(full_dry["suspended_jobs"]) == expected_suspended
+    assert full_dry["http_requests_sent"] == 0
+    for item in full_dry["jobs"]:
+        if item["job_id"] in expected_suspended:
+            assert item["readiness"] == SUSPENDED_PHASE3_STATUS
+        else:
+            assert item["readiness"] == "READY"
+    assert not p["ledger"].exists()
+
+    # 2. Initialize isolated ledger and snapshot exact bytes/sequence before blocked execution attempts.
+    run_exploratory_smoke(
+        phase=PHASE_3_NAME,
+        init_ledger=True,
+        ledger_path=p["ledger"],
+        log_path=p["log"],
+        report_path=p["report"],
+        account_lock_path=p["lock"],
+    )
+    ledger_bytes_before = p["ledger"].read_bytes()
+    log_bytes_before = p["log"].read_bytes() if p["log"].exists() else b""
+    recorded: list[httpx.Request] = []
+    client = _make_exploratory_mock_client(recorded=recorded, doc_ai_pending_polls=1)
+    try:
+        for job_id in sorted(expected_suspended):
+            # Single-job dry-run returns overall SUSPENDED_OPTIONAL_OUT_OF_SCOPE_FOR_CP25.
+            single_dry = run_exploratory_smoke(
+                phase=PHASE_3_NAME,
+                dry_run=True,
+                single_job_id=job_id,
+                ledger_path=p["ledger"],
+                log_path=p["log"],
+                report_path=p["report"],
+                account_lock_path=p["lock"],
+                audio_or=p["audio_or"],
+                audio_bn=p["audio_bn"],
+                pdf_en=p["pdf_en"],
+            )
+            assert single_dry["status"] == SUSPENDED_PHASE3_STATUS
+            assert single_dry["jobs"][0]["readiness"] == SUSPENDED_PHASE3_STATUS
+            assert single_dry["suspended_jobs"] == [job_id]
+            assert single_dry["http_requests_sent"] == 0
+
+            # Non-dry-run with MockTransport and allow_live=True still fails closed with 0 HTTP & 0 ledger mutation.
+            with pytest.raises(PrismLiveBlockedError, match=SUSPENDED_PHASE3_STATUS):
+                run_exploratory_smoke(
+                    phase=PHASE_3_NAME,
+                    allow_live=True,
+                    confirm_2dp_balance=True,
+                    expected_no_concurrent_activity=True,
+                    balance_before="100.00",
+                    single_job_id=job_id,
+                    ledger_path=p["ledger"],
+                    log_path=p["log"],
+                    report_path=p["report"],
+                    account_lock_path=p["lock"],
+                    sibling_ledgers=(),
+                    audio_or=p["audio_or"],
+                    audio_bn=p["audio_bn"],
+                    pdf_en=p["pdf_en"],
+                    api_key="test-secret-key-xyz",
+                    http_client=client,
+                    doc_ai_poll_interval_s=0.0,
+                )
+    finally:
+        client.close()
+
+    assert len(recorded) == 0
+    assert p["ledger"].read_bytes() == ledger_bytes_before
+    assert (p["log"].read_bytes() if p["log"].exists() else b"") == log_bytes_before
+    ps = PersistentExploratoryLedger(p["ledger"], log_path=p["log"]).get_phase_state(PHASE_3_NAME)
+    assert ps["jobs_attempted"] == 0
+    assert ps["http_requests_attempted"] == 0
+    assert ps["balance_before"] is None
+    assert ps["pending_checkpoint"] is None

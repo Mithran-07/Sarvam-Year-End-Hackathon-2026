@@ -628,16 +628,20 @@ def test_synthetic_pdf_fixture_structure_size_sha_and_zero_pii():
     assert not re.search(r"\b\d{10}\b", content_only)
 
     sha = hashlib.sha256(raw).hexdigest()
-    prov = json.loads(PROVENANCE_PATH.read_text(encoding="utf-8"))
-    pdf_entry = next(f for f in prov["ready_fixtures"] if f["fixture_id"] == "synthetic-doc-en-1page")
-    assert pdf_entry["sha256"] == sha
-    assert pdf_entry["size_bytes"] == len(raw)
-    assert pdf_entry["page_count"] == 1
-    assert pdf_entry["pii_check"] == "ZERO_PII"
-    assert pdf_entry["license"] == "CC0-1.0 / self-authored"
+    assert len(sha) == 64
+    if PROVENANCE_PATH.is_file():
+        prov = json.loads(PROVENANCE_PATH.read_text(encoding="utf-8"))
+        pdf_entry = next(f for f in prov["ready_fixtures"] if f["fixture_id"] == "synthetic-doc-en-1page")
+        assert pdf_entry["sha256"] == sha
+        assert pdf_entry["size_bytes"] == len(raw)
+        assert pdf_entry["page_count"] == 1
+        assert pdf_entry["pii_check"] == "ZERO_PII"
+        assert pdf_entry["license"] == "CC0-1.0 / self-authored"
 
 
 def test_fixture_provenance_manifest_speech_blocks_and_bulbul_rule():
+    if not PROVENANCE_PATH.is_file():
+        pytest.skip("private fixture_provenance.json excluded from public release candidate")
     prov = json.loads(PROVENANCE_PATH.read_text(encoding="utf-8"))
     assert prov["live_calls_executed"] == 0
     assert prov["scientific_benchmark_contamination"] is False
@@ -645,15 +649,18 @@ def test_fixture_provenance_manifest_speech_blocks_and_bulbul_rule():
     assert prov["doc_ai_retention_warning"]["retention_days"] == 8
     assert prov["offline_remediation_blocked_by_missing_speech_fixtures"] is False
 
+    ready = {item["fixture_id"]: item for item in prov["ready_fixtures"]}
+    for fid, expected_lang in (
+        ("owner-speech-kn-saaras", "kn-IN"),
+        ("owner-speech-or-dictate", "or-IN"),
+    ):
+        assert fid in ready
+        assert ready[fid]["language"] == expected_lang
+        assert ready[fid]["status"] == "READY_OFFLINE_PENDING_LIVE_CONSENT"
+        assert ready[fid]["speaker_type"] == "project_owner_non_native_exploratory"
+
     blocked = {item["fixture_id"]: item for item in prov["blocked_speech_fixtures"]}
-    assert set(blocked.keys()) == {
-        "owner-speech-kn-saaras",
-        "owner-speech-or-dictate",
-        "owner-speech-bn-dictate",
-    }
-    assert blocked["owner-speech-kn-saaras"]["language"] == "kn-IN"
-    assert blocked["owner-speech-or-dictate"]["language"] == "or-IN"
+    assert set(blocked.keys()) == {"owner-speech-bn-dictate"}
     assert blocked["owner-speech-bn-dictate"]["language"] == "bn-IN"
-    for item in blocked.values():
-        assert item["status"] == "BLOCKED_PENDING_OWNER_SPEECH_FIXTURES"
-        assert item["sha256"] is None
+    assert blocked["owner-speech-bn-dictate"]["status"] == "BLOCKED_PENDING_OWNER_SPEECH_FIXTURES"
+    assert blocked["owner-speech-bn-dictate"]["sha256"] is None

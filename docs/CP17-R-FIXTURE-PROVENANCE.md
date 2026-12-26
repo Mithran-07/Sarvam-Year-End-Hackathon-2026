@@ -34,6 +34,13 @@
 
 **Who may record:** The repository owner **OR** an appropriately consenting fluent speaker with documented written authorization recorded in the consent template below.
 
+### CP24 Narrow Exploratory Amendment — Owner-Recorded Non-Native Speech
+For technical smoke verification only (`FORBIDDEN_SMOKE_ONLY`), the project owner may record short **non-native exploratory** speech fixtures using pronunciation guidance (explicitly disclosed in `fixture_provenance.json` with `speaker_type: "project_owner_non_native_exploratory"`). These clips:
+- Must still pass every existing `validate_wav_fixture` format, size, duration, PCM, non-chime, and RMS check.
+- Must contain **zero PII** (any spoken names must be excluded from trimmed segments).
+- Must document exact actual spoken content, original file SHA-256, trimmed timestamps, and owner API-processing consent before live dispatch.
+- Must **never** be treated as native-speaker benchmark samples, ASR accuracy evaluations, or scientific certification evidence.
+
 **Prohibited substitutes (NEVER use):**
 - Wrong-language TTS voices
 - Synthetic chimes, tones, silence, or noise

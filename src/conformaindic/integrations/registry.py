@@ -1,16 +1,21 @@
-"""Authoritative registry for the ratified 7-product target (Research 6 / P3).
+"""Authoritative registry for the ratified 7-product target (Research 6 / P3 / CP25).
 
-Ratified 7-product target:
-1. Sarvam Prism (`OFFLINE_ADAPTER_VERIFIED` / `LIVE_SMOKE_VERIFIED`, 33 exploratory calls: 1 separate Day-1 kn-IN 18-scenario smoke call + 32 canonical 60-intent MASSIVE 1.1 train pilot calls across kn-IN, ta-IN, hi-IN, en-US; NOT benchmark-certified or bulk-ready)
-2. Sarvam 105B (`OFFLINE_ADAPTER_VERIFIED` / `LIVE_PENDING_APPROVAL`, 0 live calls)
-3. Saaras v4 (`OFFLINE_ADAPTER_VERIFIED` / `LIVE_PENDING_APPROVAL`, 0 live calls)
-4. Bulbul v4 Flash (`OFFLINE_ADAPTER_VERIFIED` / `LIVE_PENDING_APPROVAL`, 0 live calls)
-5. Mayura / Sarvam Translate (`OFFLINE_ADAPTER_VERIFIED` / `LIVE_PENDING_APPROVAL`, 0 live calls)
-6. Document AI / Sarvam Vision (`OFFLINE_ADAPTER_VERIFIED` / `LIVE_PENDING_APPROVAL`, 0 live calls)
-7. Dictate (`OFFLINE_ADAPTER_VERIFIED` / `LIVE_PENDING_APPROVAL`, 0 live calls)
+Ratified 7-product target — all 7/7 have historical exploratory live API smoke
+verification scoped strictly to the tested locale(s) below. Current public
+deployed app runs strictly keyless fixture-only with ZERO live API calls and NO
+scientific certification (`APPROVED_PLAN_SHA256 = None`).
+
+1. Sarvam Prism (`OFFLINE_ADAPTER_VERIFIED` / `LIVE_SMOKE_VERIFIED`, 40 exploratory calls: 39 canonical 60-intent calls [32 Phase 1 train pilot + 7 Phase 3 exploratory] + 1 separate Day-1 18-scenario kn-IN smoke call; all 11 app locales: 4 primary + 7 exploratory Indic; NOT benchmark-certified or bulk-ready)
+2. Sarvam 105B (`OFFLINE_ADAPTER_VERIFIED` / `LIVE_SMOKE_VERIFIED`, 3 exploratory calls, `en-IN` only: 1 passed v2 with `reasoning_effort="none"` + 2 earlier failed attempts preserved; `never_overrides_verdict=true`)
+3. Saaras v4 (`OFFLINE_ADAPTER_VERIFIED` / `LIVE_SMOKE_VERIFIED`, 1 exploratory call, `kn-IN` only; owner non-native exploratory WAV; `requires_user_confirmation=True`)
+4. Bulbul v4 Flash (`OFFLINE_ADAPTER_VERIFIED` / `LIVE_SMOKE_VERIFIED`, 1 exploratory call, `kn-IN` only; `bulbul:v4-flash`; non-publication rule `C-04` applies)
+5. Mayura / Sarvam Translate (`OFFLINE_ADAPTER_VERIFIED` / `LIVE_SMOKE_VERIFIED`, 1 exploratory call, `hi-IN -> en-IN` only; `mayura:v1`; isolated robustness path)
+6. Document AI / Sarvam Vision (`OFFLINE_ADAPTER_VERIFIED` / `LIVE_SMOKE_VERIFIED`, 1 exploratory job, 1-page synthetic PDF, `en-IN` only, 3 HTTP requests; `trusted=False`; 8-day retention)
+7. Dictate (`OFFLINE_ADAPTER_VERIFIED` / `LIVE_SMOKE_VERIFIED`, 1 exploratory call, `or-IN` only; owner non-native exploratory WAV; `requires_user_confirmation=True`)
 
 Token Factory (`clef` / `glm5.3-flash`) is EXCLUDED from the ratified 7-product
 target. `integrations/token_factory.py` is preserved live-blocked for audit only.
+The remaining 4 Sarvam products are not integrated.
 """
 
 from __future__ import annotations
@@ -18,6 +23,12 @@ from __future__ import annotations
 from conformaindic.integrations.common import ProductStatus
 
 EXCLUDED_AUDIT_ONLY_PRODUCTS: tuple[str, ...] = ("token-factory",)
+
+_PUBLIC_MODE_DISCLAIMER = (
+    "Historical live API smoke verification only (exploratory smoke, NOT scientific certification; "
+    "APPROVED_PLAN_SHA256 = None). Current public deployed app runs strictly keyless fixture-only "
+    "with ZERO live API calls."
+)
 
 PRODUCT_REGISTRY: tuple[ProductStatus, ...] = (
     ProductStatus(
@@ -31,11 +42,13 @@ PRODUCT_REGISTRY: tuple[ProductStatus, ...] = (
         supported_languages="Multilingual text (calibrated only on verified benchmark splits)",
         adapter_status="OFFLINE_ADAPTER_VERIFIED",
         live_verification_status="LIVE_SMOKE_VERIFIED",
-        live_calls_executed=33,
+        live_calls_executed=40,
         eligibility_note=(
-            "LIVE_SMOKE_VERIFIED (33 total exploratory calls, kept distinct: 1 separate Day-1 kn-IN "
-            "18-scenario smoke call + 32 canonical 60-intent MASSIVE 1.1 train pilot calls across "
-            "kn-IN, ta-IN, hi-IN, en-US; HTTP 200 verified). NOT benchmark-certified or bulk-ready."
+            "LIVE_SMOKE_VERIFIED (40 total exploratory calls, kept distinct: 39 canonical 60-intent "
+            "calls [32 Phase 1 train pilot across kn-IN, ta-IN, hi-IN, en-US + 7 Phase 3 exploratory "
+            "across te-IN, ml-IN, bn-IN, mr-IN, gu-IN, pa-IN, od-IN] + 1 separate Day-1 18-scenario "
+            "kn-IN smoke call; all 11 app locales: 4 primary + 7 exploratory Indic). "
+            f"{_PUBLIC_MODE_DISCLAIMER}"
         ),
         docs_url="https://docs.sarvam.ai/api-reference/decisions/systemone",
     ),
@@ -49,9 +62,14 @@ PRODUCT_REGISTRY: tuple[ProductStatus, ...] = (
         pricing_summary="₹10.00 / 1M input, ₹0.25 cached, ₹25.00 / 1M output (introductory, excl. GST)",
         supported_languages="Multilingual Indian languages + English (128K context)",
         adapter_status="OFFLINE_ADAPTER_VERIFIED",
-        live_verification_status="LIVE_PENDING_APPROVAL",
-        live_calls_executed=0,
-        eligibility_note="OFFLINE_ADAPTER_VERIFIED (MockTransport tests passing; zero live calls, approval pending).",
+        live_verification_status="LIVE_SMOKE_VERIFIED",
+        live_calls_executed=3,
+        eligibility_note=(
+            "LIVE_SMOKE_VERIFIED (en-IN only; 3 exploratory calls: 1 passed v2 with "
+            "reasoning_effort=\"none\" + 2 earlier failed attempts preserved; never_overrides_verdict=true). "
+            "Not tested live in the other 10 app locales. "
+            f"{_PUBLIC_MODE_DISCLAIMER}"
+        ),
         docs_url="https://docs.sarvam.ai/api-reference/chat/chat-completions-v2",
     ),
     ProductStatus(
@@ -64,9 +82,13 @@ PRODUCT_REGISTRY: tuple[ProductStatus, ...] = (
         pricing_summary="₹0.49 / minute PAYG (billed per second, excl. GST)",
         supported_languages="22 Indian languages + en-IN + auto (Odia = od-IN, Bengali = bn-IN on REST)",
         adapter_status="OFFLINE_ADAPTER_VERIFIED",
-        live_verification_status="LIVE_PENDING_APPROVAL",
-        live_calls_executed=0,
-        eligibility_note="OFFLINE_ADAPTER_VERIFIED (MockTransport tests passing; requires_user_confirmation=True; zero live calls).",
+        live_verification_status="LIVE_SMOKE_VERIFIED",
+        live_calls_executed=1,
+        eligibility_note=(
+            "LIVE_SMOKE_VERIFIED (kn-IN only; 1 exploratory call with owner non-native exploratory WAV; "
+            "requires_user_confirmation=True). Not tested live in the other 10 app locales. "
+            f"{_PUBLIC_MODE_DISCLAIMER}"
+        ),
         docs_url="https://docs.sarvam.ai/api-reference/speech-to-text/transcribe",
     ),
     ProductStatus(
@@ -79,9 +101,14 @@ PRODUCT_REGISTRY: tuple[ProductStatus, ...] = (
         pricing_summary="₹2.00 / 1,000 chars PAYG (bulbul:v3 = ₹3.00 / 1,000 chars, excl. GST)",
         supported_languages="11 languages: bn/en/gu/hi/kn/ml/mr/od/pa/ta/te-IN (Odia = od-IN, Bengali = bn-IN)",
         adapter_status="OFFLINE_ADAPTER_VERIFIED",
-        live_verification_status="LIVE_PENDING_APPROVAL",
-        live_calls_executed=0,
-        eligibility_note="OFFLINE_ADAPTER_VERIFIED (ApprovedSpeechScript enforced; zero live calls, approval pending).",
+        live_verification_status="LIVE_SMOKE_VERIFIED",
+        live_calls_executed=1,
+        eligibility_note=(
+            "LIVE_SMOKE_VERIFIED (kn-IN only; 1 exploratory call on bulbul:v4-flash; "
+            "ApprovedSpeechScript enforced; non-publication rule C-04 applies). "
+            "Not tested live in the other 10 app locales. "
+            f"{_PUBLIC_MODE_DISCLAIMER}"
+        ),
         docs_url="https://docs.sarvam.ai/api-reference/text-to-speech/convert",
     ),
     ProductStatus(
@@ -94,9 +121,14 @@ PRODUCT_REGISTRY: tuple[ProductStatus, ...] = (
         pricing_summary="₹2.00 / 1,000 chars PAYG (excl. GST)",
         supported_languages="mayura:v1 (11 langs + auto, 1000 chars); sarvam-translate:v1 (22+1 langs, formal only, 2000 chars; Odia = od-IN)",
         adapter_status="OFFLINE_ADAPTER_VERIFIED",
-        live_verification_status="LIVE_PENDING_APPROVAL",
-        live_calls_executed=0,
-        eligibility_note="OFFLINE_ADAPTER_VERIFIED (TRANSLATED_ROBUSTNESS_PATH + is_translated_input=True enforced; zero live calls).",
+        live_verification_status="LIVE_SMOKE_VERIFIED",
+        live_calls_executed=1,
+        eligibility_note=(
+            "LIVE_SMOKE_VERIFIED (hi-IN -> en-IN only; 1 exploratory call on mayura:v1; "
+            "isolated robustness path with TRANSLATED_ROBUSTNESS_PATH + is_translated_input=True). "
+            "Not tested live on other locale pairs. "
+            f"{_PUBLIC_MODE_DISCLAIMER}"
+        ),
         docs_url="https://docs.sarvam.ai/api-reference/text/translate-text",
     ),
     ProductStatus(
@@ -109,9 +141,14 @@ PRODUCT_REGISTRY: tuple[ProductStatus, ...] = (
         pricing_summary="₹0.50 / page PAYG for Parse (excl. GST)",
         supported_languages="22 Indian languages + en-IN (Odia = od-IN, Bengali = bn-IN)",
         adapter_status="OFFLINE_ADAPTER_VERIFIED",
-        live_verification_status="LIVE_PENDING_APPROVAL",
-        live_calls_executed=0,
-        eligibility_note="OFFLINE_ADAPTER_VERIFIED (UntrustedDocumentExtract + requires_user_confirmation=True; HTTP 401 auth; zero live calls).",
+        live_verification_status="LIVE_SMOKE_VERIFIED",
+        live_calls_executed=1,
+        eligibility_note=(
+            "LIVE_SMOKE_VERIFIED (en-IN only; 1 exploratory job on a 1-page synthetic PDF, "
+            "3 HTTP requests; trusted=False, requires_user_confirmation=True, 8-day retention, "
+            "HTTP 401 auth). Not tested live in the other 10 app locales. "
+            f"{_PUBLIC_MODE_DISCLAIMER}"
+        ),
         docs_url="https://docs.sarvam.ai/api-reference/doc-ai/job/parse",
     ),
     ProductStatus(
@@ -124,9 +161,14 @@ PRODUCT_REGISTRY: tuple[ProductStatus, ...] = (
         pricing_summary="₹0.50 / minute PAYG (excl. GST)",
         supported_languages="22 Indian languages + en-IN (Odia = or-IN, Bengali = bn-IN on Dictate)",
         adapter_status="OFFLINE_ADAPTER_VERIFIED",
-        live_verification_status="LIVE_PENDING_APPROVAL",
-        live_calls_executed=0,
-        eligibility_note="OFFLINE_ADAPTER_VERIFIED (verified docs.sarvam.ai 2026-12-26; requires_user_confirmation=True, no override; zero live calls).",
+        live_verification_status="LIVE_SMOKE_VERIFIED",
+        live_calls_executed=1,
+        eligibility_note=(
+            "LIVE_SMOKE_VERIFIED (or-IN only, Odia app locale od-IN; 1 exploratory call with owner "
+            "non-native exploratory WAV; requires_user_confirmation=True, no override). "
+            "Not tested live in the other 10 app locales. "
+            f"{_PUBLIC_MODE_DISCLAIMER}"
+        ),
         docs_url="https://docs.sarvam.ai/api-reference/dictate",
     ),
 )

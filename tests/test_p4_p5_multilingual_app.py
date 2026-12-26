@@ -42,6 +42,21 @@ def test_p4_registry_completeness_and_live_verification_honesty():
     matrix = language_capability_matrix_rows()
     assert len(matrix) == 11
 
+    expected_live_products_by_locale = {
+        "kn-IN": {"prism", "saaras", "bulbul"},
+        "hi-IN": {"prism", "translate"},
+        "en-US": {"prism", "sarvam_105b", "doc_ai"},
+        "od-IN": {"prism", "dictate"},
+        "ta-IN": {"prism"},
+        "te-IN": {"prism"},
+        "ml-IN": {"prism"},
+        "bn-IN": {"prism"},
+        "mr-IN": {"prism"},
+        "gu-IN": {"prism"},
+        "pa-IN": {"prism"},
+    }
+    assert set(expected_live_products_by_locale.keys()) == {spec.code for spec in APP_LANGUAGES}
+
     for spec in APP_LANGUAGES:
         assert spec.offline_fixture_available is True
         assert spec.native_name.strip() != ""
@@ -52,17 +67,15 @@ def test_p4_registry_completeness_and_live_verification_honesty():
         api_codes = spec.product_api_codes
         assert set(api_codes.keys()) == set(RATIFIED_PRODUCT_KEYS)
         assert all(bool(v) for v in api_codes.values())
-        # Live verification strictly limited to Prism on the 4 primary benchmark languages
-        if spec.code in PRIMARY_LANGUAGE_CODES:
-            assert spec.live_verification_status == "LIVE_SMOKE_VERIFIED"
-            assert spec.product_live_status.prism == "LIVE_SMOKE_VERIFIED"
-            for pk in RATIFIED_PRODUCT_KEYS:
-                if pk != "prism":
-                    assert spec.product_live_status.for_product(pk) == "UNVERIFIED_LIVE"
-        else:
-            assert spec.live_verification_status == "UNVERIFIED_LIVE"
-            for pk in RATIFIED_PRODUCT_KEYS:
-                assert spec.product_live_status.for_product(pk) == "UNVERIFIED_LIVE"
+        # Prism historically smoke-verified on all 11 app languages; other 6 strictly per tested locale ONLY
+        assert spec.live_verification_status == "LIVE_SMOKE_VERIFIED"
+        assert spec.product_live_status.prism == "LIVE_SMOKE_VERIFIED"
+        expected_live = expected_live_products_by_locale[spec.code]
+        for pk in RATIFIED_PRODUCT_KEYS:
+            expected_status = "LIVE_SMOKE_VERIFIED" if pk in expected_live else "UNVERIFIED_LIVE"
+            assert spec.product_live_status.for_product(pk) == expected_status, (
+                f"{spec.code}/{pk}: expected {expected_status}, got {spec.product_live_status.for_product(pk)}"
+            )
         # Certification flag strictly False for exploratory languages
         if spec.tier == "exploratory_application":
             assert spec.can_receive_empirical_certification is False
@@ -77,6 +90,14 @@ def test_p4_registry_completeness_and_live_verification_honesty():
         assert len(get_doc_fixture_blocks(spec.code, include_injection=True)) >= 3
         fx = get_dictation_fixture_example(spec.code)
         assert fx["is_synthetic_fixture"] is True and fx["note_text"]
+
+    # Unknown / unsupported locale remains strictly UNVERIFIED_LIVE across all 7 products
+    unknown = resolve_language("xx-YY")
+    assert unknown.tier == "unsupported"
+    assert unknown.live_verification_status == "UNVERIFIED_LIVE"
+    assert unknown.can_receive_empirical_certification is False
+    for pk in RATIFIED_PRODUCT_KEYS:
+        assert unknown.product_live_status.for_product(pk) == "UNVERIFIED_LIVE"
 
 
 def test_p4_critical_locale_splits_bengali_odia_english():

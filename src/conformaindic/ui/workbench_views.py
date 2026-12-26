@@ -140,6 +140,8 @@ def _render_language_badges(lang_code: str) -> None:
         badges.append(("PRISM: 8×60-INTENT PILOT + 1×18-SCENARIO DAY-1", "mint"))
     elif spec.code in {"ta-IN", "hi-IN", "en-US"}:
         badges.append(("PRISM: 8×60-INTENT TRAIN PILOT", "mint"))
+    elif spec.tier == "exploratory_application":
+        badges.append(("PRISM: 1×60-INTENT EXPLORATORY SMOKE", "amber"))
     else:
         badges.append(("OFFLINE FIXTURE ONLY", "neutral"))
 
