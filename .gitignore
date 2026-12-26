@@ -11,7 +11,36 @@ venv/
 build/
 dist/
 *.egg-info/
-data/
+/data/
 results/raw/
 results/live_*.json
 .DS_Store
+
+# Private pilot & exploratory live artifacts (balances, request IDs, raw utterances, locks)
+/*.zip
+results/*.lock
+results/.sarvam_account_live.lock
+results/*.anchor.json
+results/pilot_attempts.jsonl
+results/pilot-report*.json
+results/pilot_budget_ledger.json
+results/pilot_checkpoint.json
+results/pilot_probe_*.json
+results/pilot_batch*_billing_observation.json
+results/exploratory_smoke_*
+results/fixtures/owner_speech_*.wav
+results/fixtures/bulbul_*.wav
+
+# Private backups & unredacted historical operational docs (balances / recorded request IDs)
+results/private_backups/
+docs/PHASE1B-PILOT-REPORT.md
+docs/CP17-LIVE-READINESS-PROPOSAL.md
+docs/CONFORMAINDIC-LIVE-VERIFICATION-PROPOSAL.md
+docs/CONFORMAINDIC-PILOT-READINESS.md
+docs/CP17-R-REMEDIATION-REPORT.md
+docs/API_AUTHORIZATION_PROPOSAL.md
+docs/CP13_QUALITY_AND_APPROVAL_REGISTER.md
+docs/CP17-R-LIVE-EXECUTION-RUNBOOK.md
+docs/CP17-VR-INDEPENDENT-VERIFICATION.md
+docs/CP9_PILOT_HARDENING_EXECUTION_PLAN.md
+docs/RESEARCH5_RECONCILIATION.md

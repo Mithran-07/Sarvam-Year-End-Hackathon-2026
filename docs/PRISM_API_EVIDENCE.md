@@ -94,11 +94,11 @@ Caps preserved unchanged: `MAX_CALLS = 48`, `MAX_CREDITS = 5`, `SMOKE` (36 plann
 | Endpoint / model | `POST https://api.sarvam.ai/v2/systemone` / `sarvam-prism` |
 | HTTP status / latency | `200 OK` / `0.3273 s` |
 | UTC timestamp | `2026-12-25T16:13:44.743088+00:00` |
-| Request ID (`x-request-id`) | `20261225_484b49a0-d955-4703-981e-6bed2df579b8` |
+| Request ID (`x-request-id`) | `<REDACTED_DAY1_REQUEST_ID>` |
 | Input / output tokens | `403` / `0` |
 | Estimated cost (`₹4.00 / 1M` input tokens, excl. GST) | `₹0.001612` |
-| Dashboard `balance_before` | `1099` (operator integer reading; auto-top-ups disabled) |
-| Dashboard `balance_after` | `1099.61` (operator 2-decimal reading) |
+| Dashboard `balance_before` | `<REDACTED_BALANCE>` (operator integer reading; auto-top-ups disabled) |
+| Dashboard `balance_after` | `<REDACTED_2DP_BALANCE>` (operator 2-decimal reading) |
 | `credits_consumed` | **Indeterminate / sub-resolution** (see billing precision note below) |
 
 ### Validated Probability & Uncertainty Output (`demo-kn-01`, 18 MASSIVE 1.1 Scenarios)
@@ -121,7 +121,7 @@ Caps preserved unchanged: `MAX_CALLS = 48`, `MAX_CREDITS = 5`, `SMOKE` (36 plann
 
 ### Billing & Credit Precision Limitations
 
-- The operator recorded `balance_before = 1099` (integer reading) before the call and `balance_after = 1099.61` (2-decimal reading) after the call.
+- The operator recorded `balance_before = <REDACTED_BALANCE>` (integer reading) before the call and `balance_after = <REDACTED_2DP_BALANCE>` (2-decimal reading) after the call.
 - The apparent `+0.61` delta reflects integer truncation in the before-reading combined with the single call's estimated cost (`₹0.001612` excl. GST) falling below the dashboard's `0.01`-credit display granularity.
 - No material debit occurred (well within the `<= 5 credits` authorization), **but empirical credit-to-INR conversion (`1 credit = ₹1` assumption) cannot be confirmed from a single call**. It remains unverified until a multi-call Day 2 pilot using matching 2-decimal before/after readings.
 

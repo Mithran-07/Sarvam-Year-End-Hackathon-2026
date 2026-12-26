@@ -1,0 +1,523 @@
+{
+  "source_url": "https://amazon-massive-nlu-dataset.s3.amazonaws.com/amazon-massive-dataset-1.1.tar.gz",
+  "archive_bytes": 40251390,
+  "audit": {
+    "data_dir": "data/massive-1.1/1.1",
+    "license_present": true,
+    "license_is_cc_by_4": true,
+    "total_locale_files": 52,
+    "available_locales_count": 52,
+    "app_language_availability": {
+      "kn-IN": {
+        "tier": "primary_benchmark",
+        "expected_massive_locale": "kn-IN",
+        "present_in_archive": true
+      },
+      "ta-IN": {
+        "tier": "primary_benchmark",
+        "expected_massive_locale": "ta-IN",
+        "present_in_archive": true
+      },
+      "hi-IN": {
+        "tier": "primary_benchmark",
+        "expected_massive_locale": "hi-IN",
+        "present_in_archive": true
+      },
+      "en-US": {
+        "tier": "primary_benchmark",
+        "expected_massive_locale": "en-US",
+        "present_in_archive": true
+      },
+      "te-IN": {
+        "tier": "exploratory_application",
+        "expected_massive_locale": "te-IN",
+        "present_in_archive": true
+      },
+      "ml-IN": {
+        "tier": "exploratory_application",
+        "expected_massive_locale": "ml-IN",
+        "present_in_archive": true
+      },
+      "bn-IN": {
+        "tier": "exploratory_application",
+        "expected_massive_locale": "bn-BD",
+        "present_in_archive": true
+      },
+      "mr-IN": {
+        "tier": "exploratory_application",
+        "expected_massive_locale": null,
+        "present_in_archive": false
+      },
+      "gu-IN": {
+        "tier": "exploratory_application",
+        "expected_massive_locale": null,
+        "present_in_archive": false
+      },
+      "pa-IN": {
+        "tier": "exploratory_application",
+        "expected_massive_locale": null,
+        "present_in_archive": false
+      },
+      "od-IN": {
+        "tier": "exploratory_application",
+        "expected_massive_locale": null,
+        "present_in_archive": false
+      }
+    },
+    "primary_split_counts": {
+      "kn-IN": {
+        "dev": 2033,
+        "test": 2974,
+        "train": 11514
+      },
+      "ta-IN": {
+        "dev": 2033,
+        "test": 2974,
+        "train": 11514
+      },
+      "hi-IN": {
+        "dev": 2033,
+        "test": 2974,
+        "train": 11514
+      },
+      "en-US": {
+        "dev": 2033,
+        "test": 2974,
+        "train": 11514
+      }
+    },
+    "intents_match_exact_60": true,
+    "scenarios_match_exact_18": true,
+    "taxonomy_intent_count": 60,
+    "observed_intent_count": 60,
+    "observed_scenario_count": 18,
+    "observed_split_intent_coverage": {
+      "train": {
+        "observed_intents": 60,
+        "taxonomy_intents": 60,
+        "missing_intents_vs_taxonomy": []
+      },
+      "dev": {
+        "observed_intents": 59,
+        "taxonomy_intents": 60,
+        "missing_intents_vs_taxonomy": [
+          "audio_volume_other"
+        ]
+      },
+      "test": {
+        "observed_intents": 59,
+        "taxonomy_intents": 60,
+        "missing_intents_vs_taxonomy": [
+          "cooking_query"
+        ]
+      }
+    },
+    "parallel_ids_aligned": true,
+    "label_consistency_ok": true,
+    "splits_id_disjoint": true,
+    "duplicate_counts": {
+      "kn-IN": {
+        "dev": 8,
+        "test": 24,
+        "train": 238
+      },
+      "ta-IN": {
+        "dev": 20,
+        "test": 28,
+        "train": 319
+      },
+      "hi-IN": {
+        "dev": 20,
+        "test": 29,
+        "train": 304
+      },
+      "en-US": {
+        "dev": 2,
+        "test": 4,
+        "train": 46
+      }
+    },
+    "cross_split_duplicate_overlaps": {
+      "kn-IN": {
+        "train_dev_overlap": 92,
+        "train_test_overlap": 102,
+        "dev_test_overlap": 26
+      },
+      "ta-IN": {
+        "train_dev_overlap": 94,
+        "train_test_overlap": 130,
+        "dev_test_overlap": 24
+      },
+      "hi-IN": {
+        "train_dev_overlap": 101,
+        "train_test_overlap": 115,
+        "dev_test_overlap": 30
+      },
+      "en-US": {
+        "train_dev_overlap": 11,
+        "train_test_overlap": 21,
+        "dev_test_overlap": 5
+      }
+    },
+    "strict_duplicate_counts": {
+      "kn-IN": {
+        "dev": 8,
+        "test": 24,
+        "train": 241
+      },
+      "ta-IN": {
+        "dev": 20,
+        "test": 28,
+        "train": 320
+      },
+      "hi-IN": {
+        "dev": 20,
+        "test": 29,
+        "train": 305
+      },
+      "en-US": {
+        "dev": 2,
+        "test": 4,
+        "train": 55
+      }
+    },
+    "strict_cross_split_duplicate_overlaps": {
+      "kn-IN": {
+        "train_dev_overlap": 92,
+        "train_test_overlap": 104,
+        "dev_test_overlap": 26
+      },
+      "ta-IN": {
+        "train_dev_overlap": 94,
+        "train_test_overlap": 130,
+        "dev_test_overlap": 24
+      },
+      "hi-IN": {
+        "train_dev_overlap": 101,
+        "train_test_overlap": 115,
+        "dev_test_overlap": 30
+      },
+      "en-US": {
+        "train_dev_overlap": 18,
+        "train_test_overlap": 30,
+        "dev_test_overlap": 6
+      }
+    },
+    "option3_summary": {
+      "primary_locales": [
+        "kn-IN",
+        "ta-IN",
+        "hi-IN",
+        "en-US"
+      ],
+      "normalizer": "normalize_utterance_strict",
+      "counts": {
+        "cross_boundary_components": 57,
+        "excluded_dev": 78,
+        "excluded_test": 83,
+        "remaining_dev": 1955,
+        "remaining_test": 2891,
+        "within_dev_multi_components": 19,
+        "within_dev_multi_items": 39,
+        "within_test_multi_components": 45,
+        "within_test_multi_items": 95
+      },
+      "taxonomy_intent_count": 60,
+      "observed_split_intent_coverage": {
+        "raw_train": {
+          "observed_intents": 60,
+          "taxonomy_intents": 60,
+          "missing_intents_vs_taxonomy": []
+        },
+        "raw_dev": {
+          "observed_intents": 59,
+          "taxonomy_intents": 60,
+          "missing_intents_vs_taxonomy": [
+            "audio_volume_other"
+          ]
+        },
+        "raw_test": {
+          "observed_intents": 59,
+          "taxonomy_intents": 60,
+          "missing_intents_vs_taxonomy": [
+            "cooking_query"
+          ]
+        },
+        "remaining_dev": {
+          "observed_intents": 59,
+          "taxonomy_intents": 60,
+          "missing_intents_vs_taxonomy": [
+            "audio_volume_other"
+          ]
+        },
+        "remaining_test": {
+          "observed_intents": 59,
+          "taxonomy_intents": 60,
+          "missing_intents_vs_taxonomy": [
+            "cooking_query"
+          ]
+        }
+      },
+      "intents_lost_relative_to_observed_split": {
+        "dev": 0,
+        "test": 0
+      },
+      "hashes": {
+        "excluded_dev": "c4d387da0f70ec00bf9826c87a4b185bdd32565c661c3aa4bce81d3f8b626069",
+        "excluded_test": "43b7dd052d68c51ee5fb33a109fd9e89a06a19d8d8c7799572d2afc879c34d7e",
+        "remaining_dev": "ac9aafd9dcf7b0e8e80756e91c093fda3fd8fbb6eeaea25b1d1e65aa2eb71014",
+        "remaining_test": "3942569a18da1c650d9f7c8c4bd11843362f339d08263b02bab94b682ad60215"
+      },
+      "post_exclusion_zero_overlap_verified": true
+    },
+    "clean_train_pool_summary": {
+      "primary_locales": [
+        "kn-IN",
+        "ta-IN",
+        "hi-IN",
+        "en-US"
+      ],
+      "normalizer": "normalize_utterance_strict",
+      "total_train_ids": 11514,
+      "clean_train_count": 10841,
+      "excluded_train_count": 673,
+      "observed_intent_count": 60,
+      "taxonomy_intent_count": 60,
+      "missing_intents_vs_taxonomy": [],
+      "hashes": {
+        "clean_train": "09af9abe1b90310c251f88325708ec1c6df54de631179413df4715bad1f90ed4",
+        "excluded_train": "b31124136e783e7affc92ba436cd18213edb4d632b4f200b80339ca2b67c1bbd"
+      },
+      "disjoint_from_raw_dev_test_verified": true
+    },
+    "min_intent_count_dev": 2,
+    "min_intent_count_test": 1,
+    "issues": []
+  },
+  "target_tier_1000_1000_manifest_summary": {
+    "master_seed": 20261226,
+    "cal_seed": 20261226,
+    "test_seed": 20261227,
+    "cal_split_seed": 20261228,
+    "group_duplicates": true,
+    "exclusion_policy": "option3_symmetric_strict",
+    "normalizer": "normalize_utterance_strict",
+    "primary_locales": [
+      "kn-IN",
+      "ta-IN",
+      "hi-IN",
+      "en-US"
+    ],
+    "counts": {
+      "cal_a": 500,
+      "cal_b": 500,
+      "test": 1000,
+      "excluded_dev": 78,
+      "excluded_test": 83,
+      "remaining_dev": 1955,
+      "remaining_test": 2891,
+      "cross_boundary_components": 57
+    },
+    "hashes": {
+      "cal_a": "20b9a02d931cff5eda448a3f246dedc8e00afd2dff905e0a93b0085c473af67e",
+      "cal_b": "f35e0557364638c42e2fd158eaaf53df2466bc595fc49f334cfc79857dff3a62",
+      "test": "c4105a72ab358a0090f800e0099d90bbd98187d377c355f4c70f006789289b8a",
+      "excluded_dev": "c4d387da0f70ec00bf9826c87a4b185bdd32565c661c3aa4bce81d3f8b626069",
+      "excluded_test": "43b7dd052d68c51ee5fb33a109fd9e89a06a19d8d8c7799572d2afc879c34d7e",
+      "remaining_dev": "ac9aafd9dcf7b0e8e80756e91c093fda3fd8fbb6eeaea25b1d1e65aa2eb71014",
+      "remaining_test": "3942569a18da1c650d9f7c8c4bd11843362f339d08263b02bab94b682ad60215"
+    },
+    "disjoint_verified": true,
+    "normalized_overlap_verified": true,
+    "whole_components_preserved": true,
+    "duplicate_groups_in_cal": 9,
+    "duplicate_groups_in_test": 16,
+    "taxonomy_intent_count": 60,
+    "observed_split_intent_coverage": {
+      "raw_train": {
+        "observed_intents": 60,
+        "taxonomy_intents": 60,
+        "missing_intents_vs_taxonomy": []
+      },
+      "raw_dev": {
+        "observed_intents": 59,
+        "taxonomy_intents": 60,
+        "missing_intents_vs_taxonomy": [
+          "audio_volume_other"
+        ]
+      },
+      "raw_test": {
+        "observed_intents": 59,
+        "taxonomy_intents": 60,
+        "missing_intents_vs_taxonomy": [
+          "cooking_query"
+        ]
+      },
+      "remaining_dev": {
+        "observed_intents": 59,
+        "taxonomy_intents": 60,
+        "missing_intents_vs_taxonomy": [
+          "audio_volume_other"
+        ]
+      },
+      "remaining_test": {
+        "observed_intents": 59,
+        "taxonomy_intents": 60,
+        "missing_intents_vs_taxonomy": [
+          "cooking_query"
+        ]
+      },
+      "cal_a": {
+        "observed_intents": 57,
+        "taxonomy_intents": 60,
+        "missing_intents_vs_taxonomy": [
+          "audio_volume_other",
+          "cooking_query",
+          "music_dislikeness"
+        ]
+      },
+      "cal_b": {
+        "observed_intents": 58,
+        "taxonomy_intents": 60,
+        "missing_intents_vs_taxonomy": [
+          "audio_volume_other",
+          "general_greet"
+        ]
+      },
+      "test": {
+        "observed_intents": 58,
+        "taxonomy_intents": 60,
+        "missing_intents_vs_taxonomy": [
+          "cooking_query",
+          "general_greet"
+        ]
+      }
+    },
+    "cal_ab_max_intent_imbalance": 1
+  },
+  "minimum_tier_500_500_manifest_summary": {
+    "master_seed": 20261226,
+    "cal_seed": 20261226,
+    "test_seed": 20261227,
+    "cal_split_seed": 20261228,
+    "group_duplicates": true,
+    "exclusion_policy": "option3_symmetric_strict",
+    "normalizer": "normalize_utterance_strict",
+    "primary_locales": [
+      "kn-IN",
+      "ta-IN",
+      "hi-IN",
+      "en-US"
+    ],
+    "counts": {
+      "cal_a": 250,
+      "cal_b": 250,
+      "test": 500,
+      "excluded_dev": 78,
+      "excluded_test": 83,
+      "remaining_dev": 1955,
+      "remaining_test": 2891,
+      "cross_boundary_components": 57
+    },
+    "hashes": {
+      "cal_a": "031c31eaa9e74ff8c1e311ddda136959a081ae56038ed7d9cdf6b145695e4241",
+      "cal_b": "2bf348b5e0a2282ac5daead4dbd78be5da6d9d330ff44e43c716beb59f86da88",
+      "test": "d7ba33c0524d08bc927e2432a265292d49382a03b07d93e8183e29ed635e89e6",
+      "excluded_dev": "c4d387da0f70ec00bf9826c87a4b185bdd32565c661c3aa4bce81d3f8b626069",
+      "excluded_test": "43b7dd052d68c51ee5fb33a109fd9e89a06a19d8d8c7799572d2afc879c34d7e",
+      "remaining_dev": "ac9aafd9dcf7b0e8e80756e91c093fda3fd8fbb6eeaea25b1d1e65aa2eb71014",
+      "remaining_test": "3942569a18da1c650d9f7c8c4bd11843362f339d08263b02bab94b682ad60215"
+    },
+    "disjoint_verified": true,
+    "normalized_overlap_verified": true,
+    "whole_components_preserved": true,
+    "duplicate_groups_in_cal": 7,
+    "duplicate_groups_in_test": 8,
+    "taxonomy_intent_count": 60,
+    "observed_split_intent_coverage": {
+      "raw_train": {
+        "observed_intents": 60,
+        "taxonomy_intents": 60,
+        "missing_intents_vs_taxonomy": []
+      },
+      "raw_dev": {
+        "observed_intents": 59,
+        "taxonomy_intents": 60,
+        "missing_intents_vs_taxonomy": [
+          "audio_volume_other"
+        ]
+      },
+      "raw_test": {
+        "observed_intents": 59,
+        "taxonomy_intents": 60,
+        "missing_intents_vs_taxonomy": [
+          "cooking_query"
+        ]
+      },
+      "remaining_dev": {
+        "observed_intents": 59,
+        "taxonomy_intents": 60,
+        "missing_intents_vs_taxonomy": [
+          "audio_volume_other"
+        ]
+      },
+      "remaining_test": {
+        "observed_intents": 59,
+        "taxonomy_intents": 60,
+        "missing_intents_vs_taxonomy": [
+          "cooking_query"
+        ]
+      },
+      "cal_a": {
+        "observed_intents": 56,
+        "taxonomy_intents": 60,
+        "missing_intents_vs_taxonomy": [
+          "audio_volume_other",
+          "cooking_query",
+          "email_addcontact",
+          "music_dislikeness"
+        ]
+      },
+      "cal_b": {
+        "observed_intents": 55,
+        "taxonomy_intents": 60,
+        "missing_intents_vs_taxonomy": [
+          "audio_volume_other",
+          "general_greet",
+          "iot_hue_lighton",
+          "iot_wemo_off",
+          "music_dislikeness"
+        ]
+      },
+      "test": {
+        "observed_intents": 58,
+        "taxonomy_intents": 60,
+        "missing_intents_vs_taxonomy": [
+          "cooking_query",
+          "general_greet"
+        ]
+      }
+    },
+    "cal_ab_max_intent_imbalance": 1
+  },
+  "clean_train_pool": {
+    "primary_locales": [
+      "kn-IN",
+      "ta-IN",
+      "hi-IN",
+      "en-US"
+    ],
+    "normalizer": "normalize_utterance_strict",
+    "total_train_ids": 11514,
+    "clean_train_count": 10841,
+    "excluded_train_count": 673,
+    "observed_intent_count": 60,
+    "taxonomy_intent_count": 60,
+    "missing_intents_vs_taxonomy": [],
+    "hashes": {
+      "clean_train": "09af9abe1b90310c251f88325708ec1c6df54de631179413df4715bad1f90ed4",
+      "excluded_train": "b31124136e783e7affc92ba436cd18213edb4d632b4f200b80339ca2b67c1bbd"
+    },
+    "disjoint_from_raw_dev_test_verified": true
+  }
+}

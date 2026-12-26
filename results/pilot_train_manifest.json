@@ -1,0 +1,319 @@
+{
+  "schema_version": "1.0",
+  "dataset_version": "1.1",
+  "source_partition": "train",
+  "seed": 20261226,
+  "parallel_ids": true,
+  "primary_locales": [
+    "kn-IN",
+    "ta-IN",
+    "hi-IN",
+    "en-US"
+  ],
+  "selected_unique_ids": [
+    "10533",
+    "11977",
+    "1508",
+    "15353",
+    "6019",
+    "8424"
+  ],
+  "ids_by_language": {
+    "kn-IN": [
+      "11977",
+      "8424",
+      "15353",
+      "1508",
+      "6019",
+      "10533"
+    ],
+    "ta-IN": [
+      "11977",
+      "8424",
+      "15353",
+      "1508",
+      "6019",
+      "10533"
+    ],
+    "hi-IN": [
+      "11977",
+      "8424",
+      "15353",
+      "1508",
+      "6019",
+      "10533"
+    ],
+    "en-US": [
+      "11977",
+      "8424",
+      "15353",
+      "1508",
+      "6019",
+      "10533"
+    ]
+  },
+  "items_by_language": {
+    "kn-IN": [
+      {
+        "id": "11977",
+        "locale": "kn-IN",
+        "partition": "train",
+        "scenario": "recommendation",
+        "intent": "recommendation_events",
+        "repeat_count": 3,
+        "extra_repeats": 2
+      },
+      {
+        "id": "8424",
+        "locale": "kn-IN",
+        "partition": "train",
+        "scenario": "calendar",
+        "intent": "calendar_set",
+        "repeat_count": 1,
+        "extra_repeats": 0
+      },
+      {
+        "id": "15353",
+        "locale": "kn-IN",
+        "partition": "train",
+        "scenario": "social",
+        "intent": "social_post",
+        "repeat_count": 1,
+        "extra_repeats": 0
+      },
+      {
+        "id": "1508",
+        "locale": "kn-IN",
+        "partition": "train",
+        "scenario": "audio",
+        "intent": "audio_volume_mute",
+        "repeat_count": 1,
+        "extra_repeats": 0
+      },
+      {
+        "id": "6019",
+        "locale": "kn-IN",
+        "partition": "train",
+        "scenario": "alarm",
+        "intent": "alarm_query",
+        "repeat_count": 1,
+        "extra_repeats": 0
+      },
+      {
+        "id": "10533",
+        "locale": "kn-IN",
+        "partition": "train",
+        "scenario": "lists",
+        "intent": "lists_query",
+        "repeat_count": 1,
+        "extra_repeats": 0
+      }
+    ],
+    "ta-IN": [
+      {
+        "id": "11977",
+        "locale": "ta-IN",
+        "partition": "train",
+        "scenario": "recommendation",
+        "intent": "recommendation_events",
+        "repeat_count": 3,
+        "extra_repeats": 2
+      },
+      {
+        "id": "8424",
+        "locale": "ta-IN",
+        "partition": "train",
+        "scenario": "calendar",
+        "intent": "calendar_set",
+        "repeat_count": 1,
+        "extra_repeats": 0
+      },
+      {
+        "id": "15353",
+        "locale": "ta-IN",
+        "partition": "train",
+        "scenario": "social",
+        "intent": "social_post",
+        "repeat_count": 1,
+        "extra_repeats": 0
+      },
+      {
+        "id": "1508",
+        "locale": "ta-IN",
+        "partition": "train",
+        "scenario": "audio",
+        "intent": "audio_volume_mute",
+        "repeat_count": 1,
+        "extra_repeats": 0
+      },
+      {
+        "id": "6019",
+        "locale": "ta-IN",
+        "partition": "train",
+        "scenario": "alarm",
+        "intent": "alarm_query",
+        "repeat_count": 1,
+        "extra_repeats": 0
+      },
+      {
+        "id": "10533",
+        "locale": "ta-IN",
+        "partition": "train",
+        "scenario": "lists",
+        "intent": "lists_query",
+        "repeat_count": 1,
+        "extra_repeats": 0
+      }
+    ],
+    "hi-IN": [
+      {
+        "id": "11977",
+        "locale": "hi-IN",
+        "partition": "train",
+        "scenario": "recommendation",
+        "intent": "recommendation_events",
+        "repeat_count": 3,
+        "extra_repeats": 2
+      },
+      {
+        "id": "8424",
+        "locale": "hi-IN",
+        "partition": "train",
+        "scenario": "calendar",
+        "intent": "calendar_set",
+        "repeat_count": 1,
+        "extra_repeats": 0
+      },
+      {
+        "id": "15353",
+        "locale": "hi-IN",
+        "partition": "train",
+        "scenario": "social",
+        "intent": "social_post",
+        "repeat_count": 1,
+        "extra_repeats": 0
+      },
+      {
+        "id": "1508",
+        "locale": "hi-IN",
+        "partition": "train",
+        "scenario": "audio",
+        "intent": "audio_volume_mute",
+        "repeat_count": 1,
+        "extra_repeats": 0
+      },
+      {
+        "id": "6019",
+        "locale": "hi-IN",
+        "partition": "train",
+        "scenario": "alarm",
+        "intent": "alarm_query",
+        "repeat_count": 1,
+        "extra_repeats": 0
+      },
+      {
+        "id": "10533",
+        "locale": "hi-IN",
+        "partition": "train",
+        "scenario": "lists",
+        "intent": "lists_query",
+        "repeat_count": 1,
+        "extra_repeats": 0
+      }
+    ],
+    "en-US": [
+      {
+        "id": "11977",
+        "locale": "en-US",
+        "partition": "train",
+        "scenario": "recommendation",
+        "intent": "recommendation_events",
+        "repeat_count": 3,
+        "extra_repeats": 2
+      },
+      {
+        "id": "8424",
+        "locale": "en-US",
+        "partition": "train",
+        "scenario": "calendar",
+        "intent": "calendar_set",
+        "repeat_count": 1,
+        "extra_repeats": 0
+      },
+      {
+        "id": "15353",
+        "locale": "en-US",
+        "partition": "train",
+        "scenario": "social",
+        "intent": "social_post",
+        "repeat_count": 1,
+        "extra_repeats": 0
+      },
+      {
+        "id": "1508",
+        "locale": "en-US",
+        "partition": "train",
+        "scenario": "audio",
+        "intent": "audio_volume_mute",
+        "repeat_count": 1,
+        "extra_repeats": 0
+      },
+      {
+        "id": "6019",
+        "locale": "en-US",
+        "partition": "train",
+        "scenario": "alarm",
+        "intent": "alarm_query",
+        "repeat_count": 1,
+        "extra_repeats": 0
+      },
+      {
+        "id": "10533",
+        "locale": "en-US",
+        "partition": "train",
+        "scenario": "lists",
+        "intent": "lists_query",
+        "repeat_count": 1,
+        "extra_repeats": 0
+      }
+    ]
+  },
+  "clean_train_pool": {
+    "primary_locales": [
+      "kn-IN",
+      "ta-IN",
+      "hi-IN",
+      "en-US"
+    ],
+    "normalizer": "normalize_utterance_strict",
+    "total_train_ids": 11514,
+    "clean_train_count": 10841,
+    "excluded_train_count": 673,
+    "observed_intent_count": 60,
+    "taxonomy_intent_count": 60,
+    "missing_intents_vs_taxonomy": [],
+    "hashes": {
+      "clean_train": "09af9abe1b90310c251f88325708ec1c6df54de631179413df4715bad1f90ed4",
+      "excluded_train": "b31124136e783e7affc92ba436cd18213edb4d632b4f200b80339ca2b67c1bbd"
+    },
+    "disjoint_from_raw_dev_test_verified": true
+  },
+  "call_budget": {
+    "primary_per_lang": 6,
+    "repeated_per_lang": 1,
+    "extra_repeats_per_item": 2,
+    "primary_calls": 24,
+    "repeatability_calls": 8,
+    "planned_total_calls": 32,
+    "historical_day1_calls": 1,
+    "reserve_calls": 15,
+    "max_cumulative_calls": 48
+  },
+  "include_utterances": false,
+  "hashes": {
+    "selected_unique_ids": "22fae25dd4391e47bc77154d6b696989b8dda8c83c8b16e005984579c7f2123c",
+    "clean_train_pool": "09af9abe1b90310c251f88325708ec1c6df54de631179413df4715bad1f90ed4",
+    "manifest_sha256": "46a0a543300461c69255321fd72b5c94bef961c4b711b4fa90a8226cca4f130d"
+  },
+  "manifest_sha256": "46a0a543300461c69255321fd72b5c94bef961c4b711b4fa90a8226cca4f130d"
+}

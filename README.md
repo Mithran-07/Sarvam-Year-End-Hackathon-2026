@@ -1,189 +1,155 @@
 # ConformaIndic
 
-**Statistical Reliability Infrastructure for India's Multilingual AI Ecosystem**  
-*Sarvam AI Year-End Hackathon 2026 — Open Initiative (Day 1 Milestone)*
+**Statistical Reliability, Mondrian Conformal Uncertainty & Decision Governance for India's Multilingual AI Ecosystem**  
+*Sarvam AI Year-End Hackathon 2026 · Team ProDevs · Open Initiative*
 
-> **Status:** Day 1 engineering milestone **and single-call live Sarvam Prism verification complete**. One authenticated Kannada (`kn-IN`) `POST /v2/systemone` call succeeded (`HTTP 200`, `0.3273 s`, `403` input tokens / `0` output tokens, validated 18-option probability distribution matching `confidence` exactly). This is a qualitative integration check (`UNCERTIFIED_PRELIMINARY_BASELINE`, `certified=False`) — no benchmark or statistical certification runs have been executed yet. See [Verified Day 1 Live Inference Evidence](#verified-day-1-live-inference-evidence) and [`docs/PRISM_API_EVIDENCE.md`](docs/PRISM_API_EVIDENCE.md).
+> **Status (CP20-R2 Submission Readiness — `0` New Live Calls in CP18/CP20):**
+> - **Offline Test Suite:** **`750 passed, 0 failed, 0 skipped, 0 warnings`** (private workspace) · **`744 passed, 0 failed, 6 skipped, 0 warnings`** (clean public checkout — 6 `skipif` guards for gitignored private data) — network-blocked verification (`AF_INET_CONNECT_ATTEMPTS=0`).
+> - **Frontend:** **CP18 Premium Reliability Command Center** — Streamlit `1.58` workbench implementing the Figma design system (`kIIQmzEUWju0AhETA3mZ62`), verified live across `1440×900`, `1280×800`, `768×1024`, and `390×844` with `0px` horizontal overflow, `0` console errors, `0` external CDN requests, and crisp Indic-script rendering.
+> - **Frozen Scientific Governance:** **`APPROVED_PLAN_SHA256 = None`** (unapproved). Zero certified `ACCEPT` claims. Zero held-out benchmark scoring executed. Preserved `specs/` unchanged byte-for-byte.
+> - **Exploratory Live Evidence:** **Sarvam Prism only** — **`32` canonical 60-intent pilot calls (`8` each across `kn-IN`, `ta-IN`, `hi-IN`, `en-US`: 6 unique + 2 repeats per locale) + `1` separate Day-1 18-scenario `kn-IN` smoke call = `33` total exploratory Prism calls** (kept explicitly separate; **never pooled or certified**; accepted by Owner Decision 4 as exploratory pilot evidence **only** — does **not** approve the §7 protocol deviation or establish bulk readiness). All other 6 products remain **`0` live calls**.
 
-## Project Objective
+---
 
-ConformaIndic evaluates and implements **language-aware selective routing with Mondrian conformal prediction sets** for Sarvam's System-1 decision model (`sarvam-prism`), targeting English (`en-US`), Kannada (`kn-IN`), Tamil (`ta-IN`), and Hindi (`hi-IN`) under the frozen scientific specification in [`specs/`](specs/).
+## CP18 Premium Reliability Command Center
 
-**Important framing (from the frozen spec):** Sarvam documents Prism as *conservative* in Indian languages (~38.4% coverage vs ~68.5% in English at a `0.90` top-probability threshold, with observed error below expected among accepted predictions). ConformaIndic never conflates three distinct quantities:
+| Desktop `1440×900` — Reliability Workbench | Desktop `1440×900` — Multilingual Intelligence Lab |
+| :---: | :---: |
+| ![Desktop Analyze](docs/screenshots/desktop_1440_analyze.png) | ![Desktop Language Lab](docs/screenshots/desktop_1440_language_lab.png) |
 
-| Quantity | Definition | Role in P0 |
+| Desktop `1440×900` — Evidence & Policy Inspector | Desktop `1440×900` — Product Readiness |
+| :---: | :---: |
+| ![Desktop Evidence](docs/screenshots/desktop_1440_evidence_policy.png) | ![Desktop Readiness](docs/screenshots/desktop_1440_product_readiness.png) |
+
+| Mobile `390×844` — Responsive Analyze View |
+| :---: |
+| ![Mobile Analyze](docs/screenshots/mobile_390_analyze.png) |
+
+- **4 Figma Workspace Areas + 8 Preserved Workflows:** `Text`, `Speech`, `Document`, `Translate`, `Review + Dictate`, `Language lab`, `Evidence & policy`, and `Product readiness`.
+- **Offline-first & Accessible:** Local-first `DM Sans` + Indic `Noto Sans` / macOS Indic fallback stack, `:focus-visible` outlines, `prefers-reduced-motion`, crisp bundled Material Symbols icons, zero external CDN requests, zero temporary Figma URLs.
+- **Public Fixture-Only Demo Mode:** Public checkouts launch directly into **Public Fixture-Only Demo** mode (zero `SARVAM_API_KEY`, zero live API calls). Each language exposes **3 distinct curated deterministic examples** switching probability vectors, margins, and cutoff outcomes; entering unmatched custom text displays an explicit honesty notice (*"Custom text not scored — Public Fixture-Only Demo"*).
+- **Cached Exploratory Prism Pilot (Private Mode vs Public Checkout):** *"Cached exploratory Prism pilot — MASSIVE 1.1 train — six matched items — no certification."* On verified private local files, displays `20/24` unique language-item pairs vs `28/32` all requests (repeats excluded from unique stats), Case `15353` & Case `10533`, `4` diagnostic-only fixed thresholds (`0.80`–`0.95`), repeatability, and client latency (`n=32`, linear p95 `0.9000s`). In a public/clean checkout where private files are excluded, the UI renders a calm, friendly **missing-private-evidence** notice (`MISSING`, `PRIVATE_EVIDENCE_NOT_INCLUDED`, zero `st.error`, zero pilot metrics, no CP17-V badge); modified/tampered files fail closed loudly with `DIGEST_MISMATCH`.
+
+---
+
+## Framing & Scientific Discipline
+
+ConformaIndic never conflates three distinct quantities:
+
+| Quantity | Definition | Role |
 |---|---|---|
 | **Automation coverage ($\phi$)** | Fraction of requests auto-accepted | Maximize |
-| **Selective risk ($R$)** | $P(\text{top-1 wrong} \mid \text{accepted})$ | Control at target $r^* = 5\%$ (split-sample certified on `cal-B`) |
-| **Conformal set coverage** | $P(\text{true label} \in C(x))$ | Supporting output, nominal $1 - \alpha$ ($\alpha = 0.10$ primary) |
+| **Selective risk ($R$)** | $P(\text{top-1 wrong} \mid \text{accepted})$ | Target $r^* = 5\%$, exact one-sided Clopper–Pearson screening on disjoint `cal-B` |
+| **Conformal set coverage** | $P(\text{true label} \in C(x))$ | Supporting uncertainty output, nominal $1 - \alpha = 90\%$ ($\alpha = 0.10$) |
 
-Set coverage does **not** bound accepted-singleton error, and calibrated probabilities alone do **not** guarantee routing risk. No "conformal risk control" claims or unverified statistical guarantees are made.
+Conformal set coverage does **not** bound accepted-decision error. Statistical screening under i.i.d. within-language sampling is **not** production certification. Accepted recommendations **never** authorize external actions (`ExecutionAuthorization.can_execute_external_action = False`). Single positive scalar **temperature scaling (`T > 0`, Architecture B)** is strictly order-preserving (`q_i ∝ p_i^(1/T)`): it is a **probability-quality ablation** (NLL, Brier, ECE) and **cannot** re-rank classes or improve top-1 classification accuracy.
 
-## Architecture
+---
 
-### Day 1 Scope (Implemented & Offline-Verified)
-
-```text
-Utterance (kn-IN / ta-IN / hi-IN / en-US)
-   │
-   ▼
-SarvamPrismClient (POST https://api.sarvam.ai/v2/systemone, api-subscription-key)
-   │  • Enforces call cap (default 4, hard max 48) and payload size cap
-   │  • Fail-closed HTTP handling (402 quota stop, 403 auth stop, no auto-retry)
-   ▼
-validate_choice_response()
-   │  • Verifies exact option key set, finite non-bool probabilities in [0, 1]
-   │  • Checks unit-mass residual (<= 1e-3), winner/argmax agreement, usage tokens
-   │  • Separates raw p_top = probabilities[choice] from rescaled `confidence`
-   ▼
-baseline.assess_preliminary_review()  [UNCERTIFIED_PRELIMINARY_BASELINE]
-   │  • Predictive entropy H(p), normalized entropy H(p)/log(K), top-2 margin
-   │  • Preliminary threshold on p_top ONLY (never `confidence`)
-   └─► AUTO_ROUTE_CANDIDATE  or  RECOMMEND_HUMAN_REVIEW  (certified=False)
-```
-
-### Target Frozen P0 Pipeline (Upcoming — Not Implemented Tonight)
-
-See [`specs/FINAL-execution-specification.md`](specs/FINAL-execution-specification.md) and [`specs/SPEC-AMENDMENT-statistical-and-deployment.md`](specs/SPEC-AMENDMENT-statistical-and-deployment.md):
-
-1. Verified Amazon MASSIVE 1.1 parallel splits (`dev` $\rightarrow$ `cal-A` / `cal-B`, `test` held out once).
-2. Resumable JSONL collection cache for `sarvam-prism`.
-3. Method A (primary): per-language selective thresholds selected on `cal-A`, certified on `cal-B` via Clopper–Pearson.
-4. Method B (ablation): per-language temperature scaling fit on `cal-A`.
-5. Method C (supporting output): Mondrian APS conformal prediction sets (LAC comparator).
-6. Static reliability dashboard + qualitative demo with cached fallback.
-
-## Repository Structure
+## Architecture Overview
 
 ```text
-.
-├── docs/
-│   └── PRISM_API_EVIDENCE.md                  # Verified API contract, catalog output, blockers
-├── specs/                                     # Frozen scientific specs (preserved byte-for-byte)
-│   ├── FINAL-execution-specification.md
-│   ├── SPEC-AMENDMENT-statistical-and-deployment.md
-│   └── CODING-AGENT-HANDOVER-pilot.md
-├── src/
-│   ├── pilot.py                               # Repaired controlled pilot scaffold (caps intact)
-│   └── conformaindic/
-│       ├── __init__.py
-│       ├── prism_client.py                    # Bounded POST /v2/systemone client
-│       ├── validation.py                      # Strict choice-response & probability validator
-│       ├── baseline.py                        # Entropy, margin, uncertified baseline recommender
-│       ├── scenarios.py                       # 18 MASSIVE 1.1 scenarios + 4-language demo fixtures
-│       └── demo.py                            # CLI demo (offline-fixture default / gated live mode)
-├── tests/
-│   ├── test_pilot_checks.py                   # Original + expanded pilot contract tests
-│   ├── test_validation.py                     # Schema, malformed-vector, and MockTransport tests
-│   └── test_baseline_and_demo.py              # Entropy, p_top-vs-confidence, and CLI gate tests
-├── .env.example
-├── .gitignore
-├── pyproject.toml
-└── requirements.txt
+Input: Text  |  Voice (Saaras v4)  |  Document PDF (Document AI, untrusted/injection-scanned)
+                                  │
+                                  ▼  (explicit confirmation + optional isolated path)
+                   Mayura / Sarvam Translate (is_translated_input=True)
+                                  │
+                                  ▼
+     Sarvam Prism (/v2/systemone)  [live-blocked unless explicitly authorized]
+                                  │
+                                  ▼
+  Validated ProbabilityRecord  ──  Raw p_top separated from rescaled `confidence`
+                                  │
+                                  ▼
+  Pure decide() [A1] + Mondrian Conformal (APS primary / LAC comparator) + Clopper–Pearson
+  • Default-escalate: ACCEPT | REVIEW | ABSTAIN + reason codes + version bindings
+  • Routing-only: ExecutionAuthorization(can_execute_external_action=False)
+                                  │
+                  ┌───────────────┴───────────────┐
+                  ▼                               ▼
+   Sarvam 105B Advisory Explainer      Minimal A2 Artifact Verifier
+   (bound to contract; no override;    (unsigned SHA-256; internal
+    finish_reason='length' rejected)    consistency only — unauthenticated)
+                  │
+                  ▼
+     Bulbul v4 Flash (TTS)  ──  Human Review + Dictate (or-IN Odia split)
+     (ApprovedSpeechScript only;        (can_override_decision=False)
+      non-publication rule applies)
 ```
 
-## Setup
+---
+
+## Quick Start (Clean Checkout · 100% Offline — Zero API Key Needed)
 
 Requires Python 3.11+.
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
 pip install -r requirements.txt
-```
 
-Optional credential setup for a future live smoke test (never commit `.env`):
+# 1. Launch the Public Fixture-Only Demo Command Center (no PYTHONPATH required)
+streamlit run streamlit_app.py
 
-```bash
-cp .env.example .env
-# Edit .env locally to set SARVAM_API_KEY=... OR export it in your shell:
-export SARVAM_API_KEY="<your-sarvam-api-key>"
-```
+# 2. Run the offline deterministic test suite (744 passed, 6 skipped on clean checkout; 750 passed on private workspace)
+PYTHONPATH=src pytest -q
 
-## Working Demonstration Instructions
-
-### 1. Run Deterministic Offline Tests
-
-```bash
-pytest -v
-```
-
-### 2. Run the 4-Language Scenario Demo (Offline Synthetic Fixtures — Zero API Calls)
-
-```bash
+# 3. Run Day 1 CLI 4-language scenario demo (offline synthetic fixtures)
 PYTHONPATH=src python3 -m conformaindic.demo --mode offline-fixture
 ```
 
-Prints normalized probabilities, winner, separate rescaled `confidence`, predictive entropy (`H(nats)` / `H_norm`), top-2 margin, and the `UNCERTIFIED_PRELIMINARY_BASELINE` review recommendation across `kn-IN`, `ta-IN`, `hi-IN`, and `en-US`.
+See [`docs/CP18-DEMO-RUNBOOK.md`](docs/CP18-DEMO-RUNBOOK.md) for the 5-minute judge walkthrough.
 
-### 3. Run the Pilot Plan Dry Run (Zero API Calls)
+---
 
-```bash
-python3 src/pilot.py --balance-before 100 --dry-run
-```
+## Multilingual Scope (10 Indian Languages + English)
 
-### 4. Run a Bounded Live Smoke Test (Only After Setting Key & Dashboard Check)
+- **Primary benchmark (4, in MASSIVE 1.1):** `kn-IN` (Kannada), `ta-IN` (Tamil), `hi-IN` (Hindi), `en-US` (English).
+- **Exploratory application (7, always default to `REVIEW`):** `te-IN`, `ml-IN`, `bn-IN` (MASSIVE provides `bn-BD`), and `mr-IN`, `gu-IN`, `pa-IN`, `od-IN` (**absent from MASSIVE 1.1** — transparently flagged).
+- **Odia code split enforced:** `od-IN` on REST STT / TTS / Translate / Document AI vs `or-IN` on Dictate (`/v2/dictate`).
 
-Because Sarvam does not expose a programmatic credit-balance API endpoint, live mode explicitly requires `SARVAM_API_KEY`, `--balance-before`, and `--confirm-manual-credit-check`:
+---
 
-```bash
-export SARVAM_API_KEY="<your-sarvam-api-key>"
-PYTHONPATH=src python3 -m conformaindic.demo \
-  --mode live \
-  --balance-before <BALANCE_FROM_DASHBOARD> \
-  --confirm-manual-credit-check \
-  --max-calls 4 \
-  --output results/live_day1_smoke.json
-```
+## Ratified Seven-Product Status (Honest Evidence Separation)
 
-Immediately record `balance-after` from the Sarvam/Indus dashboard to confirm actual debit is `<= 5 credits`. Note that `results/live_*.json` is gitignored by default.
+| Product | Model | Offline Adapter | Live Verification Status |
+|---|---|---|---|
+| **Sarvam Prism** | `sarvam-prism` | Verified *(frozen P0)* | **`Exploratory pilot observed`** (`32` canonical 60-intent pilot calls: `8` each across `kn-IN`, `ta-IN`, `hi-IN`, `en-US`, plus `1` separate Day-1 18-scenario `kn-IN` call = `33` total exploratory calls; never pooled or certified) |
+| **Sarvam 105B** | `sarvam-105b` | Verified *(live-blocked)* | `Owner approval required` (`0` live calls; ready for 1-call smoke) |
+| **Mayura / Translate** | `mayura:v1` / `sarvam-translate:v1` | Verified *(live-blocked)* | `Owner approval required` (`0` live calls; ready for 1-call smoke) |
+| **Bulbul v4 Flash (TTS)** | `bulbul:v4-flash` | Verified *(live-blocked)* | `Owner approval required` (`0` live calls; ready for 1-call smoke; **do NOT publish output audio**) |
+| **Document AI (Vision)** | `sarvam-vision-v1` | Verified *(live-blocked)* | `Owner approval required` (`0` live calls; ready for 1-page synthetic PDF smoke; **8-day retention**) |
+| **Saaras v4 (STT)** | `saaras:v4` | Verified *(live-blocked)* | `Speech fixture required` (`0` live calls; owner `kn-IN` WAV needed) |
+| **Dictate** | `dictate-v1-2026-11-05` | Verified *(live-blocked)* | `Speech fixture required` (`0` live calls; owner `or-IN` WAV needed) |
+| *Token Factory (excluded)* | *`clef` (opt. `glm5.3-flash`)* | *Audit-only, live-blocked* | *Excluded from active 7-product target* |
 
-## Verified Day 1 Live Inference Evidence
+---
 
-One authorized live call (`demo-kn-01`, Kannada `kn-IN`, 18 MASSIVE 1.1 scenarios, 0 retries) succeeded against `POST https://api.sarvam.ai/v2/systemone` using `sarvam-prism`:
+## Key Documentation
 
-| Metric | Observed Value |
-|---|---|
-| HTTP Status / Latency | `200 OK` / `0.3273 s` |
-| Request ID (`x-request-id`) | `20261225_484b49a0-d955-4703-981e-6bed2df579b8` |
-| Token Usage | `input_tokens = 403`, `output_tokens = 0` |
-| Estimated Cost (`₹4.00 / 1M` input tokens, excl. GST) | `₹0.001612` |
-| Winner / `p_top` / separate `confidence` | `alarm` / `0.971846` / `0.970190` (exact formula diff `0.000000`) |
-| 18-Option Probability Sum / Residual | `0.99999999` / `0.00000001` |
-| Entropy (`H` / `H_norm`) / Top-2 Margin | `0.207964` nats / `0.071951` / `0.969794` |
-| Uncertified Recommendation (`p_top >= 0.90`) | `AUTO_ROUTE_CANDIDATE` (`certified = False`) |
-| Dashboard Balance (`before` → `after`) | `1099` (integer reading) → `1099.61` (2-decimal reading) |
-| Credits Consumed | **Indeterminate / sub-resolution** (estimated `₹0.001612` < `0.01` dashboard granularity; exact debit rate unverified pending multi-call pilot) |
+### CP20 — Verification & Submission Readiness
+- [`docs/CP20-LIVE-VERIFICATION-PLAYBOOK.md`](docs/CP20-LIVE-VERIFICATION-PLAYBOOK.md) — `OD-3` billing safeguard checklist, individual live commands for the 4 ready products (`105B`, `Mayura`, `Bulbul`, `Document AI`), speech fixture recording steps, and Phase 3 7-Indic-language checks
+- [`docs/CP20-PUBLIC-RELEASE-REVIEW.md`](docs/CP20-PUBLIC-RELEASE-REVIEW.md) — Attribution, licensing, `.gitignore` hardening, full candidate-repo secret/privacy scan blockers, and claim-accuracy audit
+- [`docs/CP20-HACKATHON-SUBMISSION-PACK.md`](docs/CP20-HACKATHON-SUBMISSION-PACK.md) — Hackathon project update form values (State A verified-today vs State B post-Phase-2 template) and shortest secure deployment path
 
-*Full sanitized evidence, top-5 probabilities, and billing precision notes: [`docs/PRISM_API_EVIDENCE.md`](docs/PRISM_API_EVIDENCE.md).*
+### CP18 — Reliability Command Center
+- [`docs/CP18-IMPLEMENTATION-REPORT.md`](docs/CP18-IMPLEMENTATION-REPORT.md) · [`docs/CP18-INDEPENDENT-VERIFICATION.md`](docs/CP18-INDEPENDENT-VERIFICATION.md) · [`docs/CP18-FIGMA-DESIGN-MAPPING.md`](docs/CP18-FIGMA-DESIGN-MAPPING.md) · [`docs/CP18-DESIGN-SYSTEM.md`](docs/CP18-DESIGN-SYSTEM.md) · [`docs/CP18-ACCESSIBILITY-REPORT.md`](docs/CP18-ACCESSIBILITY-REPORT.md) · [`docs/CP18-DEMO-RUNBOOK.md`](docs/CP18-DEMO-RUNBOOK.md)
 
-## Current Status & Blockers
+### CP17-VR — Independent Pilot Audit & Governance
+- [`docs/CP17-VR-REMEDIATION-REPORT.md`](docs/CP17-VR-REMEDIATION-REPORT.md) · [`docs/CP17-VR-PROTOCOL-DEVIATION-REGISTER.md`](docs/CP17-VR-PROTOCOL-DEVIATION-REGISTER.md) · [`docs/CP17-VR-RESERVE-TEST-PROPOSAL.md`](docs/CP17-VR-RESERVE-TEST-PROPOSAL.md) · [`docs/CP17-VR-OWNER-DECISION-REGISTER.md`](docs/CP17-VR-OWNER-DECISION-REGISTER.md)
 
-| Item | Status |
-|---|---|
-| Official Sarvam Prism contract & `/v2/models` catalog verified | Done ([evidence](docs/PRISM_API_EVIDENCE.md)) |
-| Frozen specs preserved verbatim under `specs/` | Done |
-| Pilot API blockers repaired in `src/pilot.py` (caps intact) | Done |
-| Minimal `SarvamPrismClient` + strict validator + uncertified baseline | Done |
-| 4-language scenario demo (`kn-IN`, `ta-IN`, `hi-IN`, `en-US`) | Done (offline synthetic fixtures verified) |
-| Deterministic offline test suite (`pytest -v`) | Done (47 passed, 0 failed) |
-| Single-call live Kannada `sarvam-prism` verification (`<= 5 credits`) | **Done** (`HTTP 200`, `0.3273 s`, validated 18-option output; no material debit) |
-| Programmatic balance API / exact credit-to-INR debit rate | **Open** — no balance API endpoint exists; single-call cost fell below `0.01` display granularity (verify in Day 2 multi-call pilot with matching 2-decimal readings) |
-| Live `ta-IN`, `hi-IN`, `en-US` calls + repeatability | Pending Day 2 pilot |
-| Placeholder 60 intent IDs in `src/pilot.py` | Pending Step 1 MASSIVE 1.1 dataset verification |
-| Bulk scoring / statistical core / conformal sets / dashboard | Intentionally deferred to Days 2–5 |
+### Frozen Specifications & Core Architecture
+- [`specs/`](specs/) — Frozen P0 scientific specification & amendment (preserved byte-for-byte)
+- [`docs/CP17-R-FIXTURE-PROVENANCE.md`](docs/CP17-R-FIXTURE-PROVENANCE.md) — Synthetic PDF provenance, Bulbul non-publication rule, and speech consent instructions
+- [`docs/CONFORMAINDIC-LANGUAGE-CAPABILITY-MATRIX.md`](docs/CONFORMAINDIC-LANGUAGE-CAPABILITY-MATRIX.md) — Complete 11-language × 7-product API mapping (`bn-IN`/`bn-BD`, `od-IN`/`or-IN`, `en-US`/`en-IN`)
+- [`docs/RESEARCH_PROVENANCE.md`](docs/RESEARCH_PROVENANCE.md) — Primary sources & zero-reuse attestation
 
-## Scientific Roadmap
+---
 
-Per [`specs/FINAL-execution-specification.md`](specs/FINAL-execution-specification.md):
+## Attribution, Licensing & Security
 
-- **Day 2 (26 Dec):** Verify Amazon MASSIVE 1.1 (`en-US`, `kn-IN`, `ta-IN`, `hi-IN`, CC BY 4.0); replace 60 placeholder intents in `src/pilot.py`; execute approved `<= 48`-call pilot and lock tier (`1,000+1,000` target or `500+500` minimum/lang); begin resumable collection.
-- **Day 3 (27 Dec):** Implement statistical core with tests; fit/certify Methods A & B (`cal-A` / `cal-B`), compute Mondrian APS conformal sets (Method C), run frozen test evaluation once, draft dashboard.
-- **Day 4 (28 Dec):** Harden demo with cached fallback, audit README claims, complete product feedback and submission checks.
-- **Day 5 (29 Dec):** Record demo video and submit by 21:00 IST (deadline: 30 Dec 00:00 IST).
-
-## Dataset Attribution & Security
-
-- This repository references the **Amazon MASSIVE 1.1** scenario taxonomy (CC BY 4.0) for scenario classification labels. No dataset files are bundled here.
-- Day 1 demo utterances in `src/conformaindic/scenarios.py` are qualitative examples only and are excluded from benchmark calibration and evaluation splits.
-- `.env`, API keys, raw datasets, and live output files (`results/live_*.json`) are excluded via `.gitignore`.
+- References **Amazon MASSIVE 1.1** (CC BY 4.0, FitzGerald et al. 2022; derived from SLURP, Bastianelli et al. 2020). See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for full dataset, dependency, media, and licensing notices (`LICENSE` pending owner `C-06` sign-off). Raw datasets remain excluded via `.gitignore`; only aggregate utterance-free metadata is recorded in [`results/massive_1_1_audit.json`](results/massive_1_1_audit.json).
+- **Public Offline Demo Entrypoint:** [`streamlit_app.py`](streamlit_app.py) (strips `SARVAM_API_KEY`, runs Public Fixture-Only Demo mode with friendly missing-private-evidence state and fail-closed tamper handling).
+- **Sarvam ToS & Hackathon IP Release Gate (`C-06` / `OD-6`):** Public push, external deployment, and adding a root `LICENSE` file remain gated on owner verification of Sarvam AI Terms of Service / API EULA, Bulbul audio non-redistribution (`C-04`), and Sarvam AI Year-End Hackathon 2026 IP/publication rules. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) §4 for the full release gate.
+- **CP20-R Public-Release Audit:** [`docs/CP20-R-PUBLIC-RELEASE-AUDIT.md`](docs/CP20-R-PUBLIC-RELEASE-AUDIT.md) — Git history check, redacted/excluded historical docs, commit candidate, and Streamlit Community Cloud checklist.
+- **Privacy & Secret Hygiene:** `.env`, API keys, top-level `/data/`, private pilot/exploratory logs, ledgers, checkpoints, billing observations, locks, owner speech WAVs, Bulbul generated audio, and handover ZIPs are excluded via `.gitignore`.
+- **Unsigned Hash Trust Model:** Local SHA-256 hashes verify **internal consistency only** — **provider origin is unauthenticated**.
+- **Media / Retention Constraints:** Do **not** publish Bulbul-generated audio (`C-04` / `C-06` open). Document AI retains uploaded documents for **8 days** (use only zero-PII synthetic fixtures).
