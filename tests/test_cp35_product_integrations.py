@@ -101,6 +101,10 @@ def test_content_studio_distinction_matrix_covers_four_products() -> None:
 
 def test_content_studio_plans_enforce_safe_bounds() -> None:
     p15 = build_educational_dubbing_plan(asset_key="briefing_15s", target_lang="ta-IN")
+    assert p15.filename == "ConformaIndic-Checkpoint-2-Narrated.mp4"
+    assert EDUCATIONAL_ASSETS["briefing_15s"].source_sha256 == (
+        "73af04e4252f50a65da936638595fa554c7b30f507c46297346bbe0a8fe5b4b2"
+    )
     assert p15.whole_seconds == 15
     assert p15.estimated_cost_inr_excl_gst == 10.0
     assert p15.editor_flow is False
@@ -191,6 +195,7 @@ def test_cp35_holds_worker_digests_and_redaction() -> None:
 
     for rel in (
         "docs/CP35-INTEGRATION-REPORT.md",
+        "docs/CP35-EXECUTION-AND-RECOGNITION-PACKAGE.md",
         "src/conformaindic/integrations/voice_agent_bridge.py",
         "src/conformaindic/integrations/content_studio_workflow.py",
     ):

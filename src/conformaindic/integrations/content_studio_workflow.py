@@ -97,9 +97,9 @@ EDUCATIONAL_ASSETS: dict[AssetKey, EducationalDubbingAsset] = {
     "briefing_15s": EducationalDubbingAsset(
         asset_key="briefing_15s",
         label="15s Safety Briefing Clip (Recommended Low-Cost Verification)",
-        filename="conformaindic_safety_briefing_15s.mp4",
+        filename="ConformaIndic-Checkpoint-2-Narrated.mp4",
         duration_s=15.0,
-        source_sha256=None,
+        source_sha256="73af04e4252f50a65da936638595fa554c7b30f507c46297346bbe0a8fe5b4b2",
         sample_source_transcript=(
             "ConformaIndic helps AI understand ambiguous requests in Indian languages. "
             "When a request is unclear, it asks for clarification instead of guessing. "

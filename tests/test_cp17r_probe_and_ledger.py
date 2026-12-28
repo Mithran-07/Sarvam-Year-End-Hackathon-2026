@@ -10,6 +10,7 @@ from __future__ import annotations
 import fcntl
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -224,7 +225,7 @@ def test_probe_happy_path_single_call_full_60_vector_and_resume_dedup(tmp_path: 
     assert "connectivity, response-schema, and billing-observation smoke probe" in receipt["purpose_note"]
     assert receipt["balance_accounting"]["credits_consumed"] == "0.01"
     assert receipt["balance_accounting"]["inr_credit_equivalence_verified"] is False
-    assert "1.5" not in json.dumps(receipt)
+    assert _strip_iso_timestamps(json.dumps(receipt)).find("1.5") == -1
     assert receipt_path.is_file()
 
     # Second run of --probe MUST dedup cleanly via request_key with 0 HTTP calls!
@@ -244,6 +245,31 @@ def test_probe_happy_path_single_call_full_60_vector_and_resume_dedup(tmp_path: 
     assert receipt2["status"] == "skipped_already_completed"
     assert receipt2["calls_executed_session"] == 0
     assert receipt2["calls_skipped_resume"] == 1
+
+
+_ISO_TS_RE = re.compile(
+    r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})"
+)
+
+
+def _strip_iso_timestamps(serialized: str) -> str:
+    """Scrub ISO-8601 UTC timestamps only so fractional seconds cannot false-match '1.5'."""
+    return _ISO_TS_RE.sub("<TS>", serialized)
+
+
+def test_probe_receipt_inr_equivalence_check_ignores_timestamps_but_catches_payload_values() -> None:
+    """Verify the anti-fabrication '1.5' check still fails on non-timestamp fields."""
+    clean = {
+        "created_at": "2026-12-28T07:34:51.546951+00:00",
+        "balance_accounting": {"credits_consumed": "0.01", "inr_credit_equivalence_verified": False},
+    }
+    assert "1.5" not in _strip_iso_timestamps(json.dumps(clean))
+
+    tainted = {
+        "created_at": "2026-12-28T07:34:51.546951+00:00",
+        "balance_accounting": {"credits_consumed": "0.01", "implied_inr": "1.5"},
+    }
+    assert "1.5" in _strip_iso_timestamps(json.dumps(tainted))
 
 
 def test_probe_schema_failure_stops_immediately_and_sub_resolution_gate(tmp_path: Path):
