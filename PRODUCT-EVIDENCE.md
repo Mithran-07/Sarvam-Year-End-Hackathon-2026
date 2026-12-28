@@ -28,13 +28,13 @@
 *Excluded / suspended items:*
 - **Token Factory (`clef` / `glm5.3-flash`):** Excluded from the 7-product target (`src/conformaindic/integrations/token_factory.py` retained live-blocked for audit only; `0` live calls).
 - **Optional cross-product split jobs (`7`):** Formally suspended (`SUSPENDED_OPTIONAL_OUT_OF_SCOPE_FOR_CP25`).
-- **Remaining 4 Sarvam products:** Not integrated in this release.
+- **Optional expansion tracks (CP35, NOT counted in the historical 7/7 table):** See §5 — Content Studio (`LIVE_API_VERIFIED_WITH_LIMITATIONS`, 1× 15s REST run), Voice Agents (offline bridge verified, `0` live calls), and Indus Cowork (`NOT_EXECUTED`).
 
-### Offline-Prepared Optional Expansion Tracks *(NOT Counted in Historical 7/7 Smoke Table)*
+### Optional Expansion Tracks *(NOT Counted in Historical 7/7 Smoke Table)*
 
 | Track | Source Adapter | Public UI Surface | Current Status | Explicit Safeguards & Holds |
 | --- | --- | --- | --- | --- |
-| **Content Studio (Dubbing)** | `src/conformaindic/integrations/content_studio.py` + `live_dubbing_15s.py` | **Product readiness** (Tab 7) | **`LIVE_API_VERIFIED_WITH_LIMITATIONS`** *(1× 15s REST run; historical 98.8s preview unexecuted — see §5)* | `en-IN → ta-IN`, preset voice `ishita` (`voice_cloning=False`), `10/22` HTTP / `0` retries / `0.00` credit debit + `15s` free allowance observed; media private (`publication = blocked`); **`APPROVED_DUBBING_MANIFEST_SHA256 = None`** for any new call |
+| **Content Studio (Dubbing)** | `src/conformaindic/integrations/content_studio.py` + `live_dubbing_15s.py` | **Product readiness** (Tab 7) | **`LIVE_API_VERIFIED_WITH_LIMITATIONS`** *(1× 15s REST run; historical 98.8s preview unexecuted — see §5)* | `en-IN → ta-IN`, preset voice `ishita` (`voice_cloning=False`), `10/22` remaining HTTP budget / `0` retries / `0.00` credit debit + `15s` free allowance observed; media private (`publication = blocked`); **`APPROVED_DUBBING_MANIFEST_SHA256 = None`**, **`APPROVED_DUBBING_15S_MANIFEST_SHA256 = None`** for any new call |
 | **Voice Agents** | `src/conformaindic/integrations/voice_agents.py` + `integrations/voice_agent_bridge.py` | **Product readiness** (Tab 7) | Offline fixture / bridge verified (`0` live calls) | Advisory clarification only; provider-hosted simulations not run; no human consent; external execution disabled; **`APPROVED_VOICE_MANIFEST_SHA256 = None`** |
 
 ---
@@ -70,7 +70,7 @@ Key verified safeguards in the public codebase:
 4. **Model revision & provider stability (`S3-08 BLOCKED`):** Historical smoke logs recorded `sarvam-prism` without an immutable model revision pin. Shuffled-option order evidence, concurrency evidence, and billing/auto-top-up verification remain open prerequisites before bulk benchmarking.
 5. **No empirical benchmark claims (`S3-09` & `S3-10 BLOCKED`):** No witnessed entropy transcript, held-out benchmark score, or comparative provider performance claim exists. Local SHA-256 digests check internal consistency only (unauthenticated provider origin).
 6. **Media, retention & IP terms:** Do **not** publish Bulbul-generated audio (`C-04`). Document AI retains uploads for **8 days**. Root `LICENSE` remains withheld pending final hackathon IP confirmation (`C-06`).
-7. **Public baseline vs. documentation update:** Application source code on `origin/main` remains anchored at release baseline `d44447fab310d406a63bedbb41ea098e51412179` (`ENGINEERING_FROZEN`).
+7. **Public baseline vs. CP35 branch:** Live `origin/main` is currently anchored at CP34 release baseline `df30dec48c48b7f2aeef1a8235a0ba2f57985caa` (built on frozen CP25 core `d44447fab310d406a63bedbb41ea098e51412179`). CP35 updates sit on isolated branch `cp35-product-integrations` awaiting owner push approval.
 
 ---
 
@@ -84,4 +84,4 @@ Key verified safeguards in the public codebase:
 | **Voice Agents (Samvaad)** | `integrations/voice_agent_bridge.py` + `Product readiness` interactive simulator | `@sarvam/voice-agents-embed` + Tests API `apps.sarvam.ai/api/evals/v1/{org_id}/{workspace_id}/test-suites` | **Offline Code: `VERIFIED`** · **Live API: `BLOCKED`** | `APPROVED_VOICE_MANIFEST_SHA256 = None` · ~`₹6.00` excl. GST (3 test runs) |
 | **Indus Cowork** | None | Interactive MCP consumer (no public app-to-Cowork client API) | **`NOT EXECUTED`** | Skipped — no dummy wrapper |
 
-See [`docs/CP35-CONTENT-STUDIO-CLOSURE.md`](docs/CP35-CONTENT-STUDIO-CLOSURE.md) and [`docs/CP35-INTEGRATION-REPORT.md`](docs/CP35-INTEGRATION-REPORT.md) for verified closure details, regression fixes, and Voice Agents preparation.
+See [`docs/CP35-RELEASE-AND-SUBMISSION-PACKAGE.md`](docs/CP35-RELEASE-AND-SUBMISSION-PACKAGE.md), [`docs/CP35-CONTENT-STUDIO-CLOSURE.md`](docs/CP35-CONTENT-STUDIO-CLOSURE.md), and [`docs/CP35-INTEGRATION-REPORT.md`](docs/CP35-INTEGRATION-REPORT.md) for the release path, copy-ready submissions, verified closure details, and Voice Agents approval packet.

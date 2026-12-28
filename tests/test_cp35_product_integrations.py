@@ -183,11 +183,24 @@ def test_cp35_ui_panels_render_in_product_readiness(monkeypatch) -> None:
 
 
 def test_cp35_holds_worker_digests_and_redaction() -> None:
+    from conformaindic import content_studio_runner, live_dubbing_15s, prism_client
+    from conformaindic.governance.contracts import ExecutionAuthorization
+    from conformaindic.integrations import voice_agents_runner
+
     assert prism_request.worker_digest() == EXPECTED_PRISM_WORKER_DIGEST
     assert voice_worker_digest() == EXPECTED_VOICE_WORKER_DIGEST
+    assert live_dubbing_15s.worker_digest_15s() == (
+        "c49ceb48b13f4e3dbf7e833a688458f3ed520c58675e452d4ab0df5ee4dc756d"
+    )
+    assert content_studio_runner.worker_digest() == (
+        "0e9efcddf278291f31ffd745a2d317542bc51fa777065ad8fc4d026f5634971d"
+    )
     assert p0_evidence.APPROVED_PLAN_SHA256 is None
-    assert getattr(content_studio, "APPROVED_DUBBING_MANIFEST_SHA256", None) is None
-    assert getattr(voice_agents, "APPROVED_VOICE_MANIFEST_SHA256", None) is None
+    assert prism_client.HARD_MAX_CALLS == 48
+    assert content_studio.APPROVED_DUBBING_MANIFEST_SHA256 is None
+    assert live_dubbing_15s.APPROVED_DUBBING_15S_MANIFEST_SHA256 is None
+    assert voice_agents_runner.APPROVED_VOICE_MANIFEST_SHA256 is None
+    assert ExecutionAuthorization().can_execute_external_action is False
     for attr in dir(approval_pins):
         if attr.isupper() and attr.endswith("SHA256"):
             assert getattr(approval_pins, attr) is None
@@ -294,3 +307,65 @@ def test_live_voice_prepare_and_fail_closed_run(tmp_path: Path) -> None:
         env=env,
     )
     assert bad_prep.returncode == 2
+
+    # Template key name "version" and non-integer "app_version" must also fail closed.
+    for bad_name, bad_target in (
+        (
+            "bad_version_key.json",
+            {
+                "org_id": "synthetic-org-test",
+                "workspace_id": "synthetic-ws-test",
+                "app_id": "synthetic-app-test",
+                "version": 3,
+            },
+        ),
+        (
+            "bad_version_type.json",
+            {
+                "org_id": "synthetic-org-test",
+                "workspace_id": "synthetic-ws-test",
+                "app_id": "synthetic-app-test",
+                "app_version": "3",
+            },
+        ),
+    ):
+        wrong = tmp_path.resolve() / bad_name
+        wrong.write_text(
+            json.dumps({"target": bad_target, "agent_configuration_sha256": "0" * 64}),
+            encoding="utf-8",
+        )
+        os.chmod(wrong, 0o600)
+        res = subprocess.run(
+            [sys.executable, "-m", "conformaindic.live_voice", "prepare", str(wrong)],
+            capture_output=True,
+            check=False,
+            env=env,
+        )
+        assert res.returncode == 2
+
+    # Release doc must specify all 14 required voice.approval.json keys (incl. operation).
+    rel_doc = (REPO_ROOT / "docs/CP35-RELEASE-AND-SUBMISSION-PACKAGE.md").read_text(encoding="utf-8")
+    for required_key in (
+        '"operation": "voice"',
+        '"manifest_sha256"',
+        '"worker_sha256"',
+        '"account_sha256"',
+        '"operator_sha256"',
+        '"expires_utc"',
+        '"root"',
+        '"lock"',
+        '"state"',
+        '"key_sha256"',
+        '"owner_approval"',
+        '"spending_exposure"',
+        '"external_inactivity"',
+        '"retention_approved"',
+    ):
+        assert required_key in rel_doc, f"Missing {required_key} in CP35 release doc"
+
+    # PRODUCT-EVIDENCE.md must stay consistent with CP35 closure and holds.
+    prod_ev = (REPO_ROOT / "PRODUCT-EVIDENCE.md").read_text(encoding="utf-8")
+    assert "Remaining 4 Sarvam products:** Not integrated" not in prod_ev
+    assert "APPROVED_DUBBING_15S_MANIFEST_SHA256 = None" in prod_ev
+    assert "CP35-RELEASE-AND-SUBMISSION-PACKAGE.md" in prod_ev
+

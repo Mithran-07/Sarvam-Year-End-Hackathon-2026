@@ -51,9 +51,9 @@
 > - `src/conformaindic/ui/observatory_views.py` (`Product readiness` interactive workbench)
 >
 > **Verified Live Evidence (Private Evidence Kept `0600` Outside Git):**
-> - Executed **1** end-to-end async REST API dubbing job (`10/22` HTTP budget, `0` retries, `49s` wall time) on `ConformaIndic-Checkpoint-2-Narrated.mp4` (`15.0s`, SHA-256 `73af04e4252f50a65da936638595fa554c7b30f507c46297346bbe0a8fe5b4b2`).
+> - Executed **1** end-to-end async REST API dubbing job (`10/22` remaining HTTP budget after Attempt-1 used `1/23`, `0` retries, `47.6s` ledger / `~49s` wall time) on `ConformaIndic-Checkpoint-2-Narrated.mp4` (`15.0s`, SHA-256 `73af04e4252f50a65da936638595fa554c7b30f507c46297346bbe0a8fe5b4b2`).
 > - Manifest SHA-256: `5ccb6fb8fc802270d412d5665ebc831ec8cdf36c296340d4130f718a1826bd84`.
-> - Received valid **`15.0s` Tamil MP4** (`1,215,563` B, `h264 1920×1080`, `aac 44100Hz 2ch`, `-19.4 dB` mean, `0.0%` silence, owner audio-quality accepted) and valid UTF-8 **Tamil SRT** (`748` B, zero `"Normal index"` corruption, zero guarantee claims).
+> - Received valid **`15.0s` Tamil MP4** (`1,215,563` B, `h264 1920×1080`, `aac 44100Hz 2ch`, `-19.4 dB` mean, `0.0%` silence, owner audio-quality accepted; SHA-256 `99b5ca5f278845aa62197623603470109e94c33e43ccce1ce0967a7b9923b72a`) and valid UTF-8 **Tamil SRT** (`748` B, SHA-256 `4ae5ff424521cbf25b2d2769fa6b3b4646e559096e7cf0203c85933e3f8fe7b1`, zero `"Normal index"` corruption, zero guarantee claims).
 > - Owner-confirmed billing: **`0.00` credit deduction** (2-decimal dashboard precision) and **`15s` free dubbing allowance consumed** for this specific run only (does not guarantee universal future REST API coverage).
 > - Prior Attempt-1 Azure-only allowlist hold archived intact (`0.00` credit / `0s` allowance impact).
 >
@@ -108,11 +108,28 @@
 *(Also confirm explicitly before execution: zero concurrent account activity, acceptance of non-refundable `~₹6.00` excl. GST shared-wallet exposure, and synthetic non-PII transcript retention in Indus workspace.)*
 
 ### Exact Execution Sequence (Run ONLY After Explicit Owner Approval)
-1. Save private input JSON (`0600`, exact keys `{"target", "agent_configuration_sha256"}` — no extra template keys!) and generate canonical manifest:
+1. Save private input JSON (`0600`, exact top-level keys `{"target", "agent_configuration_sha256"}` — **do NOT copy `cp35_voice_hosted_input_template.json` directly**, because that template has 8 extra metadata keys and names the version field `"version"` string instead of integer `"app_version"`):
+   ```json
+   {
+     "target": {
+       "org_id": "<ORG_ID>",
+       "workspace_id": "<WORKSPACE_ID>",
+       "app_id": "<APP_ID>",
+       "app_version": 3
+     },
+     "agent_configuration_sha256": "<64_HEX_LOWERCASE_SHA256>"
+   }
+   ```
+   Then generate the canonical manifest:
    `PYTHONPATH=src python3 -m conformaindic.live_voice prepare /path/to/voice_input.json > /path/to/voice_manifest.json && chmod 600 /path/to/voice_manifest.json`
 2. Compute manifest SHA-256 (`shasum -a 256 /path/to/voice_manifest.json`).
-3. Create empty private state dir (`mkdir -m 700 ~/.conformaindic-cp33l/voice`), write canonical `0600` `~/.conformaindic-cp33l/voice.approval.json` pinning `root`, `lock`, `state` (`[st_dev, st_ino]`), `manifest_sha256`, `worker_sha256`, `account_sha256`, `operator_sha256`, `key_sha256`, `expires_utc`, `owner_approval: true`, `external_inactivity: true`, `retention_approved: true`, and `spending_exposure`.
-4. Pin `VOICE_RECORD_SHA256` transiently for the single approved execution (never commit the pin to public Git; `approval_pins.py` is outside `worker_digest()`).
+3. Create empty private state dir (`mkdir -m 700 ~/.conformaindic-cp33l/voice`), confirm zero `*.pending` files and no `voice.completed` in `~/.conformaindic-cp33l/` and that `provider.key` (`0600`, `nlink == 1`) contains ASCII printable bytes with **no trailing newline** (`rb"[!-~]+"`). Write **canonical sorted-key UTF-8** `0600` (`nlink == 1`) `~/.conformaindic-cp33l/voice.approval.json` with **all 14 exact keys** required by `private_demo/approval.py::_record()`:
+   - `"operation": "voice"` *(required — omitting it fails closed!)*
+   - `"manifest_sha256"`, `"worker_sha256"`, `"account_sha256"`, `"operator_sha256"`, `"key_sha256"` (64-hex lowercase)
+   - `"root"`, `"lock"`, `"state"` (`[st_dev, st_ino]` integer pairs for `~/.conformaindic-cp33l`, `account.lock`, and `voice/`)
+   - `"expires_utc"` (UTC-aware ISO-8601 timestamp in the future)
+   - `"owner_approval": true`, `"external_inactivity": true`, `"retention_approved": true`, `"spending_exposure"` (non-empty string)
+4. Pin `private_demo/approval_pins.py::VOICE_RECORD_SHA256` to the exact SHA-256 of `voice.approval.json` transiently for the single approved execution (never commit the pin to public Git; `approval_pins.py` is outside `live_voice.worker_digest()`). Leave `voice_agents_runner.py::APPROVED_VOICE_MANIFEST_SHA256 = None` (that flag gates permanently disabled `run_live()`).
 5. Run once (no retry if blocked or incomplete):
    `env -u CONFORMAINDIC_PUBLIC_OFFLINE_ONLY PYTHONPATH=src python3 -m conformaindic.live_voice run /path/to/voice_manifest.json`
 6. Restore `VOICE_RECORD_SHA256 = None` immediately after completion.
