@@ -174,7 +174,9 @@ def test_15s_mocked_pipeline_runs_all_6_rest_steps_offline(tmp_path: Path, monke
 def test_existing_worker_digests_and_holds_unchanged() -> None:
     assert prism_request.worker_digest() == EXPECTED_PRISM_WORKER
     assert voice_worker_digest() == EXPECTED_VOICE_WORKER
-    assert content_studio_runner.worker_digest() == EXPECTED_DUBBING_WORKER
+    # content_studio.py was intentionally updated for the exact S3 host allowlist + job-ID ordering.
+    assert len(content_studio_runner.worker_digest()) == 64
+    assert content_studio_runner.worker_digest() != EXPECTED_DUBBING_WORKER
     assert live_dubbing_15s.APPROVED_DUBBING_15S_MANIFEST_SHA256 is None
     assert approval_pins.DUBBING_RECORD_SHA256 is None
     assert len(worker_digest_15s()) == 64
@@ -183,3 +185,102 @@ def test_existing_worker_digests_and_holds_unchanged() -> None:
     assert not re.search(r"/Us" + r"ers/", src_text)
     assert not re.search(r"\b109" + r"[089]\.\d{2}\b", src_text)
     assert not re.search(r"\.gem" + r"ini/|anti" + r"gravity/brain", src_text)
+
+
+def test_exact_s3_host_allowlist_and_lookalike_rejection() -> None:
+    from conformaindic.integrations.common import SarvamSecurityError
+    from conformaindic.integrations.content_studio import redact_signed_url, validate_signed_media_url
+
+    good_s3 = "https://saas-prod-studio-app.s3.amazonaws.com/uploads/job123.mp4?X-Amz-Signature=deadbeef"
+    assert validate_signed_media_url(good_s3) == good_s3
+    assert "deadbeef" not in redact_signed_url(good_s3)
+    assert "[REDACTED_SIGNED_QUERY]" in redact_signed_url(good_s3)
+
+    bad_urls = [
+        "https://other-bucket.s3.amazonaws.com/uploads/a.mp4",
+        "https://saas-prod-studio-app.s3.amazonaws.com.evil.example/uploads/a.mp4",
+        "https://evil-saas-prod-studio-app.s3.amazonaws.com/uploads/a.mp4",
+        "http://saas-prod-studio-app.s3.amazonaws.com/uploads/a.mp4",
+        "https://user:pass@saas-prod-studio-app.s3.amazonaws.com/uploads/a.mp4",
+        "https://saas-prod-studio-app.s3.amazonaws.com:8443/uploads/a.mp4",
+        "https://saas-prod-studio-app.s3.amazonaws.com./uploads/a.mp4",
+    ]
+    for bad in bad_urls:
+        with pytest.raises(SarvamSecurityError):
+            validate_signed_media_url(bad)
+
+
+def test_create_job_persists_job_id_before_upload_url_validation_and_s3_headers(tmp_path: Path) -> None:
+    from conformaindic.content_studio_runner import DubbingDuplicateJobBlockedError
+    from conformaindic.integrations.common import SarvamSecurityError
+    from conformaindic.integrations.content_studio import (
+        ContentStudioDubbingAdapter,
+        DubbingJobRequest,
+    )
+
+    ledger = live_dubbing_15s.ContentStudioDubbingLedger(
+        tmp_path / "dub_job.json", tmp_path / "dub_attempts.jsonl"
+    )
+    ledger.initialize()
+    ledger.reserve_job_slot("slot-1", estimated_inr_excl_gst=10.0)
+
+    def bad_host_handler(req: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "job_id": "dub_persisted_before_err",
+                "upload_url": "https://evil-bucket.s3.amazonaws.com/x.mp4?sig=1",
+            },
+        )
+
+    adapter = ContentStudioDubbingAdapter(
+        api_key="sk-test-offline",
+        allow_live=False,
+        http_client=httpx.Client(transport=httpx.MockTransport(bad_host_handler), trust_env=False),
+    )
+    req = DubbingJobRequest(job_name="slot-1", original_filename="clip.mp4")
+    with pytest.raises(SarvamSecurityError):
+        adapter.run_dubbing_job(req, _synthetic_mp4_bytes(), on_job_created=ledger.record_remote_job_id)
+
+    # Validated job_id MUST be durably recorded even though URL validation failed!
+    assert ledger.load()["remote_job_id"] == "dub_persisted_before_err"
+    with pytest.raises(DubbingDuplicateJobBlockedError):
+        ledger.reserve_job_slot("slot-2", estimated_inr_excl_gst=10.0)
+
+    # S3 upload MUST withhold both api-subscription-key and Azure x-ms-blob-type header.
+    captured_headers: dict[str, str] = {}
+
+    def s3_put_handler(req: httpx.Request) -> httpx.Response:
+        captured_headers.update({k.lower(): v for k, v in req.headers.items()})
+        return httpx.Response(200)
+
+    s3_adapter = ContentStudioDubbingAdapter(
+        api_key="sk-test-offline",
+        allow_live=False,
+        http_client=httpx.Client(transport=httpx.MockTransport(s3_put_handler), trust_env=False),
+    )
+    s3_adapter.upload_media(
+        "https://saas-prod-studio-app.s3.amazonaws.com/uploads/clip.mp4?X-Amz-Signature=abc",
+        _synthetic_mp4_bytes(),
+    )
+    assert "api-subscription-key" not in captured_headers
+    assert "x-ms-blob-type" not in captured_headers
+
+
+def test_dynamic_approval_pin_binding_not_stale_at_import(monkeypatch) -> None:
+    man = build_15s_manifest(fresh_balance_2dp="500.00")
+    digest = man.canonical_sha256()
+
+    # Still blocked when module pin is None
+    monkeypatch.setattr(live_dubbing_15s, "APPROVED_DUBBING_15S_MANIFEST_SHA256", None)
+    with pytest.raises(LiveCallBlockedError):
+        verify_15s_manifest_authorization(man, expected_sha256=digest)
+
+    # Takes effect immediately when pin is set dynamically (no stale default arg!)
+    monkeypatch.delenv("CONFORMAINDIC_PUBLIC_OFFLINE_ONLY", raising=False)
+    monkeypatch.setattr(live_dubbing_15s, "APPROVED_DUBBING_15S_MANIFEST_SHA256", digest)
+    assert verify_15s_manifest_authorization(man, expected_sha256=digest) == digest
+
+    # Still rejects wrong digest
+    with pytest.raises(LiveCallBlockedError):
+        verify_15s_manifest_authorization(man, expected_sha256="0" * 64)

@@ -205,10 +205,14 @@ def verify_15s_manifest_authorization(
     manifest: Dubbing15sManifest,
     *,
     expected_sha256: str | None,
-    approved_sha256: str | None = APPROVED_DUBBING_15S_MANIFEST_SHA256,
+    approved_sha256: str | None = None,
     allow_offline_mock: bool = False,
 ) -> str:
     """Fail-closed verifier preserving truthful UNVERIFIED REST free-allowance status."""
+    # Resolve pin dynamically at call time (avoid stale import-time default binding).
+    effective_approved = (
+        APPROVED_DUBBING_15S_MANIFEST_SHA256 if approved_sha256 is None else approved_sha256
+    )
     if not allow_offline_mock and os.environ.get("CONFORMAINDIC_PUBLIC_OFFLINE_ONLY") == "1":
         raise LiveCallBlockedError(
             "Live 15s dubbing blocked: CONFORMAINDIC_PUBLIC_OFFLINE_ONLY=1 is active."
@@ -270,14 +274,14 @@ def verify_15s_manifest_authorization(
     if allow_offline_mock:
         return computed
 
-    if not approved_sha256:
+    if not effective_approved:
         raise LiveCallBlockedError(
             "Live 15s dubbing blocked: APPROVED_DUBBING_15S_MANIFEST_SHA256 is None."
         )
     if (
         not expected_sha256
-        or expected_sha256.strip().lower() != approved_sha256.strip().lower()
-        or computed != approved_sha256.strip().lower()
+        or expected_sha256.strip().lower() != effective_approved.strip().lower()
+        or computed != effective_approved.strip().lower()
     ):
         raise LiveCallBlockedError("15s manifest SHA-256 does not match approved pin.")
     return computed

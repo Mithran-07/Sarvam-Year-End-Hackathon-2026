@@ -89,6 +89,12 @@ ALLOWED_PACE_PRESETS: frozenset[str] = frozenset({"slow", "moderate", "normal", 
 ALLOWED_EXPORT_OPTIONS: frozenset[str] = frozenset(
     {"video", "audio", "audio_vocals", "srt", "vtt"}
 )
+ALLOWED_SIGNED_MEDIA_EXACT_HOSTS: frozenset[str] = frozenset(
+    {
+        "api.sarvam.ai",
+        "saas-prod-studio-app.s3.amazonaws.com",
+    }
+)
 ALLOWED_SIGNED_BLOB_SUFFIXES: tuple[str, ...] = (".blob.core.windows.net",)
 TERMINAL_LIVE_STATUSES: frozenset[str] = frozenset(
     {"completed", "partial_failure", "failed"}
@@ -199,7 +205,7 @@ def validate_signed_media_url(url: str, *, allow_mock_test_host: bool = False) -
         raise SarvamSecurityError("Signed media URL host is forbidden.")
 
     allowed = (
-        host == "api.sarvam.ai"
+        host in ALLOWED_SIGNED_MEDIA_EXACT_HOSTS
         or any(host.endswith(suffix) and len(host) > len(suffix) for suffix in ALLOWED_SIGNED_BLOB_SUFFIXES)
         or (allow_mock_test_host and host == "mock.sarvam.test")
     )
@@ -870,7 +876,12 @@ class ContentStudioDubbingAdapter:
         )
         return resp
 
-    def create_job(self, request: DubbingJobRequest) -> DubbingJobCreated:
+    def create_job(
+        self,
+        request: DubbingJobRequest,
+        *,
+        on_job_id_received: Callable[[str], None] | None = None,
+    ) -> DubbingJobCreated:
         url = f"{self._base_url}{DUBBING_JOBS_PATH}"
         resp = self._send(
             step_name="create_job",
@@ -887,6 +898,10 @@ class ContentStudioDubbingAdapter:
             raise SarvamValidationError("Create job returned invalid JSON.") from exc
         data = body.get("data", body) if isinstance(body, dict) else {}
         job_id = _validate_safe_job_id(str(data.get("job_id") or ""))
+        # Persist the validated remote job_id BEFORE URL validation so a rejected
+        # upload_url still leaves an auditable, duplicate-blocking job record.
+        if on_job_id_received is not None:
+            on_job_id_received(job_id)
         raw_upload = str(data.get("upload_url") or "")
         safe_upload = validate_signed_media_url(
             raw_upload, allow_mock_test_host=self._allow_mock_test_host
@@ -903,15 +918,16 @@ class ContentStudioDubbingAdapter:
         safe_url = validate_signed_media_url(
             upload_url, allow_mock_test_host=self._allow_mock_test_host
         )
-        # NEVER send api-subscription-key to external signed Blob storage hosts.
+        host = (urllib.parse.urlsplit(safe_url).hostname or "").lower()
+        upload_headers: dict[str, str] = {"Content-Type": "video/mp4"}
+        if host != "saas-prod-studio-app.s3.amazonaws.com":
+            upload_headers["x-ms-blob-type"] = "BlockBlob"
+        # NEVER send api-subscription-key to external signed storage hosts.
         self._send(
             step_name="upload_media",
             method="PUT",
             url=safe_url,
-            headers={
-                "Content-Type": "video/mp4",
-                "x-ms-blob-type": "BlockBlob",
-            },
+            headers=upload_headers,
             content=media_bytes,
             accepted_statuses=(200, 201, 204),
             send_api_key=False,
@@ -1119,9 +1135,7 @@ class ContentStudioDubbingAdapter:
     ) -> DubbingJobResult:
         """Execute one bounded async dubbing job (create -> upload -> start -> poll -> download)."""
         self._source_kind()
-        created = self.create_job(request)
-        if on_job_created is not None:
-            on_job_created(created.job_id)
+        created = self.create_job(request, on_job_id_received=on_job_created)
         self.upload_media(created.upload_url, media_bytes)
         self.start_job(created.job_id)
         return self.poll_and_retrieve_outputs(
