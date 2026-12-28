@@ -644,6 +644,72 @@ select:focus-visible,
   margin: 0.2rem 0 0 0;
 }}
 
+.ci-cp30-how-strip {{
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin: 0.65rem auto 0.1rem auto;
+  max-width: 720px;
+}}
+
+.ci-cp30-how-step {{
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.12rem;
+  background: var(--ci-surface);
+  border: 1px solid var(--ci-border);
+  border-radius: 12px;
+  padding: 0.48rem 0.65rem;
+  min-width: 0;
+}}
+
+.ci-cp30-how-num {{
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--ci-primary-dark);
+}}
+
+.ci-cp30-how-desc {{
+  font-size: 0.73rem;
+  line-height: 1.3;
+  color: var(--ci-secondary);
+  text-align: center;
+}}
+
+.ci-cp30-evidence-ribbon {{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.38rem;
+  margin: 0 0 0.35rem 0;
+}}
+
+.ci-cp30-ev-chip {{
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: #F1F5F9;
+  border: 1px solid var(--ci-border);
+  border-radius: 999px;
+  padding: 0.22rem 0.62rem;
+  font-size: 0.75rem;
+  color: #0F172A;
+  font-variant-numeric: tabular-nums;
+}}
+
+.ci-cp30-ev-chip-safe {{
+  background: var(--ci-mint-bg);
+  border-color: rgba(51, 118, 83, 0.25);
+  color: var(--ci-mint-text);
+}}
+
+.ci-cp30-pause-line {{
+  font-size: 0.8rem;
+  line-height: 1.42;
+  color: var(--ci-secondary);
+  margin: 0.15rem 0 0.45rem 0;
+}}
+
 .ci-cp30-mode-line {{
   font-size: 0.82rem;
   line-height: 1.45;
@@ -1630,6 +1696,7 @@ select:focus-visible,
     font-size: 0.88rem;
   }}
   .ci-cp30-result-grid,
+  .ci-cp30-how-strip,
   .ci-compare-grid {{
     grid-template-columns: 1fr;
   }}

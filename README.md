@@ -32,6 +32,7 @@ When multilingual AI guesses wrong on Indian-language requests, **confident erro
 - **98.8s Narrated Walkthrough Video (All 7 Verified Products):** [Watch Demo Video](https://drive.google.com/file/d/1wGoBx1X9pW8Db4RmgYYacy3p2gUZycdK/view?usp=share_link)
 - **Public App (Deployed CP25 Baseline, Keyless Fixture-Only):** [`https://conformaindic.streamlit.app`](https://conformaindic.streamlit.app)
 - **Detailed Evidence Guide:** [`PRODUCT-EVIDENCE.md`](PRODUCT-EVIDENCE.md) *(exact model IDs, source paths, verified symbols, video timestamps)*
+- **Judge & Submission Resources (CP34):** [`docs/CP34-FINAL-SUBMISSION.md`](docs/CP34-FINAL-SUBMISSION.md) · [`docs/CP34-DEMO-SCRIPT.md`](docs/CP34-DEMO-SCRIPT.md) · [`docs/CP34-PRODUCT-RECOGNITION-PACKAGE.md`](docs/CP34-PRODUCT-RECOGNITION-PACKAGE.md) · [`docs/CP34-PROJECT-QUALITY-AUDIT.md`](docs/CP34-PROJECT-QUALITY-AUDIT.md)
 
 ---
 

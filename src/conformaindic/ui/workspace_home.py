@@ -49,6 +49,7 @@ from conformaindic.ui.view_models import (
     classify_workbench_outcome,
     friendly_language_label,
     greeting_for_language,
+    top_two_candidates,
 )
 
 MAX_UNAVAILABLE_PREVIEW_CHARS = 500
@@ -437,8 +438,23 @@ def _render_home_view(lang_code: str, taxonomy_id: str) -> None:
         '<div class="ci-cp30-hero">'
         f'<div class="ci-cp30-greeting" lang="{_esc(lang_code)}">{_esc(greeting)}</div>'
         '<div class="ci-cp30-tagline">Clarity in every language.</div>'
-        '<p class="ci-cp30-sub">Speak naturally. In your language. Understand clearly before taking action.</p>'
+        '<p class="ci-cp30-sub">Stop confident AI mistakes before they become real-world actions. '
+        "Check 60-intent uncertainty across 11 languages before acting.</p>"
         f'<p class="ci-cp30-lang-note">{_esc(lang_note)}</p>'
+        '<div class="ci-cp30-how-strip" role="region" aria-label="How ConformaIndic works">'
+        '<div class="ci-cp30-how-step">'
+        '<span class="ci-cp30-how-num">1. Inspect</span>'
+        '<span class="ci-cp30-how-desc">60-intent probability &amp; untrusted-doc scan</span>'
+        "</div>"
+        '<div class="ci-cp30-how-step">'
+        '<span class="ci-cp30-how-num">2. Pause &amp; Clarify</span>'
+        '<span class="ci-cp30-how-desc">Hold uncertain or uncertified requests for review</span>'
+        "</div>"
+        '<div class="ci-cp30-how-step">'
+        '<span class="ci-cp30-how-num">3. Audit Receipt</span>'
+        '<span class="ci-cp30-how-desc">Export canonical SHA-256 JSON · Actions blocked</span>'
+        "</div>"
+        "</div>"
         "</div>",
         unsafe_allow_html=True,
     )
@@ -767,6 +783,43 @@ def _render_result_view(
             unsafe_allow_html=True,
         )
 
+        (_top_lbl, _top_p), (_sec_lbl, _sec_p) = top_two_candidates(wb)
+        _margin_val = float(wb.top_two_margin)
+        _aps_set = wb.aps_preview_set
+        _aps_chip = (
+            f'<span class="ci-cp30-ev-chip">APS preview set: <strong>{len(_aps_set)}</strong></span>'
+            if _aps_set is not None
+            else ""
+        )
+        _pause_reason = {
+            "GENUINELY_AMBIGUOUS": (
+                "Two interpretations were close in probability (narrow top-2 margin), so ConformaIndic "
+                "paused for human clarification instead of guessing."
+            ),
+            "CLEAR_BUT_UNCERTIFIED": (
+                "The top intent was clear, but ConformaIndic still routes to REVIEW because "
+                "scientific certification is off (APPROVED_PLAN_SHA256 = None)."
+            ),
+            "ABSTAIN_OR_UNSUPPORTED": (
+                "Request lacked sufficient contract or probability support, so ConformaIndic "
+                "abstained instead of taking an action."
+            ),
+        }.get(
+            outcome_kind,
+            "Routing-only outcome — external actions remain blocked without separate execution authority.",
+        )
+        st.markdown(
+            '<div class="ci-cp30-evidence-ribbon" role="region" aria-label="Decision evidence summary">'
+            f'<span class="ci-cp30-ev-chip">Verdict: <strong>{_esc(wb.decision.outcome.value)}</strong></span>'
+            f'<span class="ci-cp30-ev-chip">Top-1 raw prob: <strong>{_top_p:.1%}</strong></span>'
+            f'<span class="ci-cp30-ev-chip">Top-2 margin: <strong>{_margin_val:.1%}</strong></span>'
+            f"{_aps_chip}"
+            '<span class="ci-cp30-ev-chip ci-cp30-ev-chip-safe">External action: <strong>Blocked</strong></span>'
+            "</div>"
+            f'<p class="ci-cp30-pause-line"><strong>Why ConformaIndic paused:</strong> {_esc(_pause_reason)}</p>',
+            unsafe_allow_html=True,
+        )
+
         if wb.document is not None and wb.document.injection_flags:
             flags_str = ", ".join(wb.document.injection_flags)
             render_notice_banner(
@@ -1017,6 +1070,10 @@ def _render_result_view(
 
     receipt_bytes = canonical_json_bytes(receipt)
     receipt_filename = f"conformaindic-receipt-{lang_code}-{receipt['receipt_sha256'][:12]}.json"
+    st.caption(
+        f"Canonical SHA-256: `{receipt['receipt_sha256'][:16]}…` · "
+        "Unsigned local audit record · Deterministic verdict preserved"
+    )
     st.download_button(
         label="Download receipt (JSON)",
         data=receipt_bytes,

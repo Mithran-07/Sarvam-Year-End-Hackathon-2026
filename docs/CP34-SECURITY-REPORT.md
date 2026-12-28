@@ -1,0 +1,21 @@
+# CP34-E — Security, Privacy & Immutability Report
+
+- **Outbound network isolation:** Verified offline tests executed under macOS `sandbox-exec` `(deny network-outbound (remote ip "*:*"))` with `SARVAM_API_KEY` unset; live browser QA ran strictly with `CONFORMAINDIC_PUBLIC_OFFLINE_ONLY=1` and zero external HTTP requests (`0` failed of `19` local requests).
+- **Secrets & Redaction Hygiene:**
+  - `tests/test_cp20r_public_release.py` and `tests/test_cp34_release_candidate.py` passed with **`0` redaction violations** across tracked files (`0` API keys, `0` local home paths, `0` personal credit balances, `0` internal artifact paths, `0` raw request IDs).
+  - Private credential/receipt store and raw private screenshots remain strictly excluded from Git and public archives.
+- **Owner Likeness & PII Protection:**
+  - `docs/screenshots/cp34_voice_v3_draft_sanitized.png` (`a5f895d9c60c7ebbbb76c77c6bd1e8ecd199fb5760877af2e48c95dcffc711f2`): cropped strictly to instruction canvas & `v3 · Draft` header; visually inspected at high resolution (`0` browser chrome, `0` URLs, `0` account emails/IDs, `0` faces).
+  - `docs/screenshots/cp34_content_studio_export_failed_sanitized.png` (`b51c5f5bfa90084e1f88a5e5b845da8489a1a8d572635e9afe4e4170d81e09be`): cropped strictly to right-hand `Dubbed output` (`Normal index...`) and `Export file` modal (`Failed`, `free minutes`); visually inspected at high resolution (**`100%` of left video player AND bottom timeline filmstrip removed** — `0` faces, `0` thumbnails, `0` personal chrome).
+- **Worker-Digest Immutability (Verified by `pytest`):**
+  - Prism worker digest: `22d194a1758dc29c3cfb403eaf1423029dc31bcc3287b47e73503e7097e99080` *(unchanged)*
+  - Voice worker digest: `8703bc8cf4b0bb03a32e562eb6f3609df3bcd9e51eed4b57140bb5cb1dd72ace` *(unchanged)*
+- **Active Safety, Governance & IP Holds (All Verified Intact):**
+  - `APPROVED_PLAN_SHA256 = None` (`0/11` certified languages)
+  - `HARD_MAX_CALLS = 48`
+  - `APPROVED_DUBBING_MANIFEST_SHA256 = None`
+  - `APPROVED_VOICE_MANIFEST_SHA256 = None`
+  - `approval_pins.* = None`
+  - `ExecutionAuthorization.can_execute_external_action = False`
+  - Root `LICENSE` / `LICENSE.md` absent (withheld pending `OD-6` hackathon IP clarification)
+- **README Link Integrity:** Verified by `tests/test_cp20r_public_release.py` (all relative Markdown links resolve to tracked public files).

@@ -1,0 +1,52 @@
+{
+  "schema_version": "cp34-evidence-manifest-v1",
+  "branch": "cp34-release-candidate",
+  "base_cp33l_commit": "0a29f88aca6bd545ea8ee13fdf16dd4bbdd91182",
+  "public_base_commit": "7fa09d9247ecd021a8ac3e51f34e4b3ffc2c929a",
+  "frozen_private_main": "f450442f3783d9fc15659723d987c4328bd36b86",
+  "worker_digests": {
+    "prism_worker_digest": "22d194a1758dc29c3cfb403eaf1423029dc31bcc3287b47e73503e7097e99080",
+    "voice_worker_digest": "8703bc8cf4b0bb03a32e562eb6f3609df3bcd9e51eed4b57140bb5cb1dd72ace"
+  },
+  "holds": {
+    "APPROVED_PLAN_SHA256": null,
+    "HARD_MAX_CALLS": 48,
+    "APPROVED_DUBBING_MANIFEST_SHA256": null,
+    "APPROVED_VOICE_MANIFEST_SHA256": null,
+    "can_execute_external_action": false,
+    "root_license_withheld_pending_od6": true
+  },
+  "statuses": {
+    "seven_products_live_smoke": "7/7_HISTORICAL_INDIVIDUAL_LOCALE_SCOPED",
+    "eleven_prism_locales_smoke": "11/11_EXPLORATORY_0_CERTIFIED",
+    "voice_agents_cp33lb": "MANUAL_WEB_EVALUATED_NOT_RUNTIME_INTEGRATED",
+    "content_studio_cp33lc": "MANUAL_WEB_EVALUATED_EXPORT_FAILED",
+    "cowork": "PROTOCOL_PREPARED_NOT_EXECUTED",
+    "human_usability_cp34d": "NOT_EXECUTED",
+    "missing_evidence_markers": [
+      "CP33-L-B_v2_and_retest_dashboard_screenshots_and_raw_transcripts",
+      "CP33-L-A_and_B_and_C_billing_dashboard_screenshots"
+    ]
+  },
+  "sanitized_screenshots": [
+    {
+      "path": "docs/screenshots/cp34_voice_v3_draft_sanitized.png",
+      "sha256": "a5f895d9c60c7ebbbb76c77c6bd1e8ecd199fb5760877af2e48c95dcffc711f2",
+      "source_private_sha256": "357f17c991cead2c319d6bf94b19d60b732a557c660088bac1fc7f7aa3a4b32d",
+      "redaction_verified": "browser_chrome_and_url_removed_visually_inspected"
+    },
+    {
+      "path": "docs/screenshots/cp34_content_studio_export_failed_sanitized.png",
+      "sha256": "b51c5f5bfa90084e1f88a5e5b845da8489a1a8d572635e9afe4e4170d81e09be",
+      "source_private_sha256": "3d4dea03d808c7c6ad6096b6bad6208f4ace21cb785e6c10704bfd9581686d69",
+      "redaction_verified": "left_video_player_and_bottom_timeline_filmstrip_100pct_removed_visually_inspected"
+    }
+  ],
+  "verification": {
+    "full_offline_pytest": "1063_passed_0_failed_7_skipped_in_51.33s_single_pass_sandbox_exec",
+    "clean_checkout_from_tmp": "25_passed_in_3.40s_sandbox_exec",
+    "browser_qa_desktop_1280x800": "PASS_0_console_errors_0_failed_http_finite_vega_axes",
+    "browser_qa_mobile_390x844": "PASS_0px_horizontal_overflow_single_col_strip",
+    "external_actions_executed": 0
+  }
+}

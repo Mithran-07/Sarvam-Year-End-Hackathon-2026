@@ -689,6 +689,11 @@ def _render_synthetic_observatory() -> None:
             )
 
     st.markdown("#### Baseline comparison (SYNTHETIC — APS primary, LAC comparator)")
+    st.caption(
+        "Mondrian conformal prediction sets target 90% nominal set coverage per language "
+        "(supporting uncertainty output), whereas selective-risk screening separately targets "
+        "≤5% accepted error on disjoint cal-B. Values below remain EvidenceTag.SYNTHETIC and uncertified."
+    )
     df_base = pd.DataFrame(sim["baseline_rows"])[
         [
             "method_name",
@@ -731,6 +736,12 @@ def _render_synthetic_observatory() -> None:
     )
 
     st.markdown("#### Risk–coverage curves (SYNTHETIC `test` partition)")
+    st.caption(
+        "How to read this chart: moving right means higher automation coverage; staying lower "
+        "means fewer confident mistakes (selective risk). The dashed 5% target line marks the "
+        "screening ceiling — illustrative synthetic simulation only (seed 20261226), never "
+        "empirical Sarvam API data."
+    )
     all_pts = [pt for pts in sim["risk_coverage_curves"].values() for pt in pts]
     with st.container(border=True):
         st.altair_chart(_build_risk_coverage_chart(all_pts), use_container_width=True)
@@ -1244,10 +1255,12 @@ def render_readiness_tab(navigate_to: Callable[[str], None] | None = None) -> No
             "Live vs. offline evidence boundary",
             (
                 f"Public app executes strictly keyless fixture-only (0 live calls; "
-                f"APPROVED_PLAN_SHA256 = {sha_label}). CP33-L-A was a single isolated private "
+                f"APPROVED_PLAN_SHA256 = {sha_label}). Seven products (7/7) have historical "
+                "individual live smoke verification; CP33-L-A was a single isolated private "
                 "Prism call; CP33-L-B (Voice Agents) and CP33-L-C (Content Studio) were manual "
-                "dashboard validations with documented limitations (Kannada closing English switch, "
-                "product-name ASR error 'Normal index', failed MP4 exports, sub-resolution billing)."
+                "dashboard validations NOT counted in 7/7 (with Kannada closing English switch, "
+                "'Normal index' ASR error, failed MP4 exports, and sub-resolution billing); "
+                "Cowork remains NOT_EXECUTED (offline evaluation protocol prepared only)."
             ),
             variant="neutral",
             show_dot=True,
