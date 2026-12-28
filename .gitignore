@@ -34,6 +34,7 @@ results/fixtures/originals/*.m4a
 
 # Private backups & unredacted historical operational docs (balances / recorded request IDs)
 results/private_backups/
+results/private_cp33l/
 docs/PHASE1B-PILOT-REPORT.md
 docs/CP17-LIVE-READINESS-PROPOSAL.md
 docs/CONFORMAINDIC-LIVE-VERIFICATION-PROPOSAL.md

@@ -49,6 +49,7 @@ from conformaindic.governance.integrity import (
     verify_artifact_bundle,
 )
 from conformaindic.integrations.content_studio import build_offline_dubbing_preview
+from conformaindic.integrations.cp33l_validation import CP33L_CHECKPOINTS
 from conformaindic.integrations.registry import PRODUCT_REGISTRY
 from conformaindic.integrations.voice_agents import Mode, VoiceClarificationView
 from conformaindic.integrations.voice_agents_scenarios import CASES
@@ -1221,6 +1222,36 @@ def render_readiness_tab(navigate_to: Callable[[str], None] | None = None) -> No
             "Simulated selection", view.user_response, "No human consent", "neutral",
         )
         st.caption("External execution disabled · APPROVED_VOICE_MANIFEST_SHA256 = None")
+
+    with st.container(border=True):
+        _render_section_heading(
+            "CP33-L Validation Closure Summary (Sanitized Evidence)",
+            (
+                "Consolidated status across private Prism execution and separately observed "
+                "Sarvam dashboard evaluations. All checkpoints remain PASS_WITH_LIMITATIONS; "
+                "manual dashboard workflows are NOT represented as integrated live app features."
+            ),
+        )
+        for cp_id in ("CP33-L-A", "CP33-L-B", "CP33-L-C"):
+            entry = CP33L_CHECKPOINTS[cp_id]
+            render_policy_row(
+                f"{cp_id} · {entry['product']}",
+                f"{entry['execution_mode']} · {entry['summary']}",
+                entry["status"],
+                "amber",
+            )
+        render_notice_banner(
+            "Live vs. offline evidence boundary",
+            (
+                f"Public app executes strictly keyless fixture-only (0 live calls; "
+                f"APPROVED_PLAN_SHA256 = {sha_label}). CP33-L-A was a single isolated private "
+                "Prism call; CP33-L-B (Voice Agents) and CP33-L-C (Content Studio) were manual "
+                "dashboard validations with documented limitations (Kannada closing English switch, "
+                "product-name ASR error 'Normal index', failed MP4 exports, sub-resolution billing)."
+            ),
+            variant="neutral",
+            show_dot=True,
+        )
 
 
 __all__ = [

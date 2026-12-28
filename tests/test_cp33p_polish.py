@@ -170,8 +170,8 @@ def test_fix4_macos_canonical_temp_root_doc_and_worker_sha_preserved() -> None:
     doc_text = (REPO_ROOT / "docs" / "CP32-PRIVATE-PRISM-DEMO.md").read_text(encoding="utf-8")
     assert 'cd -P "$(mktemp -d)" && pwd' in doc_text
     assert "O_NOFOLLOW" in doc_text
-    # Ensure CP32-R1 worker digest was NOT altered by CP33-P edits
-    assert worker_digest() == "ed7f7cc376360184dfe1852f0f39db60eef5a15ebfaac24b7f61a5c7381ecaf1"
+    # On cp33-l-closure (post CP33-L-A integration), verify CP33-L worker digest is preserved unchanged
+    assert worker_digest() == "22d194a1758dc29c3cfb403eaf1423029dc31bcc3287b47e73503e7097e99080"
 
 
 def test_cp33p_judge_docs_and_positioning_present() -> None:
