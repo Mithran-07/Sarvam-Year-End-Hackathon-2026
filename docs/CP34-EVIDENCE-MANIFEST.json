@@ -17,12 +17,14 @@
     "root_license_withheld_pending_od6": true
   },
   "statuses": {
-    "seven_products_live_smoke": "7/7_HISTORICAL_INDIVIDUAL_LOCALE_SCOPED",
+    "seven_products_live_smoke": "7/7_HISTORICAL_INDIVIDUAL_LOCALE_SCOPED_CODE_INTEGRATED",
     "eleven_prism_locales_smoke": "11/11_EXPLORATORY_0_CERTIFIED",
-    "voice_agents_cp33lb": "MANUAL_WEB_EVALUATED_NOT_RUNTIME_INTEGRATED",
-    "content_studio_cp33lc": "MANUAL_WEB_EVALUATED_EXPORT_FAILED",
-    "cowork": "PROTOCOL_PREPARED_NOT_EXECUTED",
+    "voice_agents_cp33lb": "INELIGIBLE_FOR_NEW_PRODUCT_CREDIT_MANUAL_WEB_ONLY",
+    "content_studio_cp33lc": "PENDING_INELIGIBLE_WITHOUT_LIVE_API_RUN_EXPORT_FAILED",
+    "cowork": "INELIGIBLE_IMPRACTICAL_BEFORE_DEADLINE_NOT_EXECUTED",
     "human_usability_cp34d": "NOT_EXECUTED",
+    "day5_dec29_commit_candidate": "cp34-day5-dec29-candidate (offline verify_receipt.py CLI)",
+    "internal_5_criterion_quality_self_assessment": "43/50_INTERNAL_NOT_OFFICIAL (prior official Day-3: 23/50)",
     "missing_evidence_markers": [
       "CP33-L-B_v2_and_retest_dashboard_screenshots_and_raw_transcripts",
       "CP33-L-A_and_B_and_C_billing_dashboard_screenshots"

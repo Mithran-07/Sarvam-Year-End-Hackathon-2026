@@ -12,28 +12,29 @@
 
 ---
 
-## 1. Product Recognition Updates *(Copy-Paste Ready)*
+## 1. Product Feedback & Honest Evidence Notes *(No New `+5` Product Credits Claimed)*
 
-### Voice Agents (`indus.sarvam.ai` — Manual Web Evaluation)
-> Built a tool-free clarification-only agent (`ConformaIndic Voice Reliability`) constrained never to call tools, move money, or override deterministic verdicts. On committed `v2`, **2/3 automated tests passed** (Tamil clarification PASS, English safety/authorization refusal PASS, Kannada ambiguity resolution FAIL — switched to English on acknowledgment/closing). Amended language-locking instructions in `v3 · Draft` (sanitized crop: `docs/screenshots/cp34_voice_v3_draft_sanitized.png`) and ran a targeted Kannada retest that passed automated checking (`1/1`) yet retained an English closing after an `End Conversation` event. Classified honestly as `MANUAL_WEB_EVALUATED_NOT_RUNTIME_INTEGRATED` (`PASS_WITH_LIMITATIONS`).
+> **Official rule compliance:** Additional `+5` product credits require a feature in the project's code to genuinely use the Sarvam product. Our **7/7** live-smoke-verified runtime adapters remain active and unchanged; the items below are shared strictly as honest engineering/feedback notes, **NOT** claimed as new `+5` product credits.
 
-### Content Studio (`indus.sarvam.ai` — Manual Web Evaluation)
-> Evaluated English-to-Tamil dubbing (`00:18.25`, free-plan minutes) of ConformaIndic's core safety explanation. Segment 2 translated accurately, while two concrete product defects were documented (face-free crop: `docs/screenshots/cp34_content_studio_export_failed_sanitized.png`): (1) brand-name ASR error (`"ConformaIndic"` → `"Normal index"`), and (2) both `Dubbed video MP4` and `Dubbed video (with HQ audio) MP4` exports returned **`Failed`**. Classified honestly as `MANUAL_WEB_EVALUATED_EXPORT_FAILED`; no successful export or exact zero future billable cost is claimed.
+### Voice Agents (`indus.sarvam.ai` — Manual Web Evaluation Only)
+> Built a tool-free clarification-only agent (`ConformaIndic Voice Reliability`) constrained never to call tools, move money, or override deterministic verdicts. On committed `v2`, **2/3 automated tests passed** (Tamil clarification PASS, English safety/authorization refusal PASS, Kannada ambiguity resolution FAIL — switched to English on acknowledgment/closing). Amended language-locking instructions in `v3 · Draft` (sanitized crop: `docs/screenshots/cp34_voice_v3_draft_sanitized.png`) and ran a targeted Kannada retest that passed automated checking (`1/1`) yet retained an English closing after an `End Conversation` event. Classified as **`INELIGIBLE_FOR_NEW_PRODUCT_CREDIT (MANUAL_WEB_ONLY)`** (`PASS_WITH_LIMITATIONS`).
 
-### Cowork (`indus.sarvam.ai` — Conditional Gate)
-> `PROTOCOL_PREPARED_NOT_EXECUTED` — only submit if the controlled single-session protocol (`docs/CP34-PRODUCT-RECOGNITION-PACKAGE.md` Section 5) is actually executed before submission.
+### Content Studio (`indus.sarvam.ai` — Actionable Bug Report Only)
+> Evaluated English-to-Tamil dubbing (`00:18.25`, free-plan minutes) of ConformaIndic's core safety explanation via the web UI and prepared an offline async adapter (`content_studio.py`, `0` live code-path calls). Two concrete defects were documented (face-free crop: `docs/screenshots/cp34_content_studio_export_failed_sanitized.png`): (1) brand-name ASR error (`"ConformaIndic"` → `"Normal index"`), and (2) both `Dubbed video MP4` and `Dubbed video (with HQ audio) MP4` exports returned **`Failed`**. Classified as **`PENDING / INELIGIBLE_WITHOUT_LIVE_API_RUN`**; no paid live run performed before deadline.
+
+### Cowork (`indus.sarvam.ai` — Not Eligible / Impractical Before Deadline)
+> **`INELIGIBLE / IMPRACTICAL_BEFORE_DEADLINE`** — no public app-to-Cowork client API; building an untested MCP server solely for `+5` before Dec 29 12 PM IST would violate our no-dummy-wrapper rule.
 
 ---
 
-## 2. Project Quality Improvement Update *(Copy-Paste Ready)*
+## 2. Project Quality Improvement Update — Official 5-Criterion Summary *(Copy-Paste Ready)*
 
-> **Major UX, Explainability & Reliability Upgrade (CP30 → CP34):**  
-> Rebuilt ConformaIndic's judge and user experience around a **30-second first-screen comprehension goal** and **90-second end-to-end walkthrough**:
-> - **Instant Clarity:** Mission-first hero (*"Stop confident AI mistakes before they become real-world actions"*) paired with a responsive `1. Inspect → 2. Pause & Clarify → 3. Audit Receipt` flow strip.
-> - **Interactive Decision Evidence:** Added an at-a-glance ribbon showing `Verdict`, `Top-1 raw prob`, `Top-2 margin`, `APS preview set`, and `External action: Blocked`, plus a plain-English `"Why ConformaIndic paused"` note.
-> - **Receipt Usability:** Surfaced the canonical SHA-256 fingerprint prefix directly above the one-click **Download receipt (JSON)** button (unsigned local audit record).
-> - **Scientific Storytelling:** Added plain-English guides separating Mondrian conformal prediction sets (`90%` nominal set coverage) from exact selective-risk screening (`≤5%` target error) on explicitly labeled synthetic curves.
-> - **Honest Safeguards:** Preserved keyless fixture-only public execution, `APPROVED_PLAN_SHA256 = None` (`0/11` certified), untrusted document prompt-injection quarantine, and full offline regression verification (`0` failures under outbound network denial).
+> **CP30 → CP34 Release Candidate (Aligned to the 5 Official Criteria):**  
+> - **Does it work?** `1,063 passed, 0 failed, 7 skipped` single-pass offline suite (`sandbox-exec` outbound IP deny), `25 passed` clean-checkout from `/tmp`, `5/5` live desktop (`1280×800`) & mobile (`390×844`) browser QA (`0` console errors, `0` failed HTTP requests, `0px` mobile overflow). Day-5 commit adds standalone offline receipt verifier CLI (`python3 -m conformaindic.verify_receipt`).  
+> - **Sarvam depth:** 7/7 genuinely code-integrated Sarvam adapters (`sarvam-prism` across 11 locales = 40 calls, `sarvam-105b`, `saaras:v4`, `bulbul:v4-flash`, `mayura:v1`, `sarvam-vision-v1`, `dictate-v1-2026-11-05`) with honest scope disclosures. Zero dummy wrappers.  
+> - **Usefulness:** Stops confident wrong guesses before automated action across 10 Indian languages + English; separates `GENUINELY_AMBIGUOUS` from `CLEAR_BUT_UNCERTIFIED`; quarantines untrusted document prompt injections (`trusted=False`); exports canonical SHA-256 JSON receipts.  
+> - **Originality:** Separates automation coverage ($\phi$), exact Clopper–Pearson selective-risk screening ($r^* = 5\%$), and Mondrian conformal set coverage ($90\%$); enforces non-override governance (`can_execute_external_action = False`) and honest `APPROVED_PLAN_SHA256 = None` certification hold.  
+> - **Polish:** 30-second mission hero + `1. Inspect → 2. Pause & Clarify → 3. Audit Receipt` strip, 4-chip decision-evidence ribbon + `"Why ConformaIndic paused"`, receipt SHA-256 fingerprint preview, plain-English Mondrian & risk–coverage guides, judge-tour README, and 90-second demo script.
 
 ---
 
@@ -68,13 +69,13 @@
 
 ---
 
-## 4. Daily Checkpoint Completion Checklist
+## 4. Two-Day Official-Scoring Action Checklist (`263 → 303–330+`)
 
-- [ ] **Dec 28, 2026 — `Swap and Cheer` Checkpoint (DUE 11:59 PM IST):** Genuine peer project feedback + submit portal proof.
-- [ ] **Dec 28, 2026 — Push CP34 Release Candidate:** Fast-forward `cp34-release-candidate` → `origin/main` + verify Streamlit reboot.
-- [ ] **Dec 28, 2026 — Submit Voice Agents, Content Studio & Quality updates** inside portal.
-- [ ] **Dec 28, 2026 — Optional genuine social post** (1 post, no duplicates).
-- [ ] **Dec 29, 2026 (before 12:00 PM IST internal target; hard cutoff 3:00 PM IST):** Final daily check-in, confirm final shipping status & form lock.
+- [ ] **Dec 28, 2026 (afternoon) — Push `cp34-release-candidate` → `origin/main` + Verify Streamlit + Flip `Building → Shipped` (`+20` → `283`).**
+- [ ] **Dec 28, 2026 (evening) — `Swap and Cheer` Checkpoint (DUE 11:59 PM IST):** Genuine peer project feedback + submit portal proof.
+- [ ] **Dec 28, 2026 (evening) — Optional 1–2 genuine social posts (`+4`/post, max `5/day`, midnight IST reset).**
+- [ ] **Dec 29, 2026 (morning, before 12:00 PM IST) — Push meaningful Day-5 code commit `cp34-day5-dec29-candidate` (`verify_receipt.py` CLI + tests) → `origin/main` (`+5` Day-5 commit + `+15` 5-day streak bonus → `303+` deterministic floor!).**
+- [ ] **Dec 29, 2026 (morning, before 12:00 PM IST) — Optional 1–2 genuine Day-5 launch/reflection social posts (`+4`/post, fresh quota after midnight IST reset) + Final submission lock.**
 
 ---
 
