@@ -33,7 +33,7 @@ When multilingual AI guesses wrong on Indian-language requests, **confident erro
 - **Public App (Deployed CP25 Baseline, Keyless Fixture-Only):** [`https://conformaindic.streamlit.app`](https://conformaindic.streamlit.app)
 - **Detailed Evidence Guide:** [`PRODUCT-EVIDENCE.md`](PRODUCT-EVIDENCE.md) *(exact model IDs, source paths, verified symbols, video timestamps)*
 - **Judge & Submission Resources (CP34):** [`docs/CP34-FINAL-SUBMISSION.md`](docs/CP34-FINAL-SUBMISSION.md) · [`docs/CP34-DEMO-SCRIPT.md`](docs/CP34-DEMO-SCRIPT.md) · [`docs/CP34-PRODUCT-RECOGNITION-PACKAGE.md`](docs/CP34-PRODUCT-RECOGNITION-PACKAGE.md) · [`docs/CP34-PROJECT-QUALITY-AUDIT.md`](docs/CP34-PROJECT-QUALITY-AUDIT.md)
-- **CP35 Genuine Integration Branch Notes:** [`docs/CP35-INTEGRATION-REPORT.md`](docs/CP35-INTEGRATION-REPORT.md) *(Voice Agents & Content Studio offline-verified code workflows; live calls blocked pending explicit owner approval)*
+- **CP35 Genuine Integration Branch Notes:** [`docs/CP35-INTEGRATION-REPORT.md`](docs/CP35-INTEGRATION-REPORT.md) · [`docs/CP35-CONTENT-STUDIO-CLOSURE.md`](docs/CP35-CONTENT-STUDIO-CLOSURE.md) *(Content Studio `15s` `en-IN → ta-IN` REST API: **`LIVE_API_VERIFIED_WITH_LIMITATIONS`**, `0.00` credit debit / `15s` free allowance observed, owner audio accepted, media private; Voice Agents offline-verified pending live approval)*
 
 ---
 

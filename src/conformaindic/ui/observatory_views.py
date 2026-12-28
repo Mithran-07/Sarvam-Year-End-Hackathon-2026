@@ -1332,7 +1332,10 @@ def render_readiness_tab(navigate_to: Callable[[str], None] | None = None) -> No
             "CP35 Content Studio Educational Dubbing Workbench",
             (
                 "Distinct async video/audio/SRT localization pipeline (POST /dubbing/jobs) — "
-                "separate from Saaras STT, Bulbul TTS, and Mayura text translation."
+                "separate from Saaras STT, Bulbul TTS, and Mayura text translation. "
+                "Single 15s en-IN -> ta-IN live REST run: LIVE_API_VERIFIED_WITH_LIMITATIONS "
+                "(owner audio accepted, 0.00 credit debit / 15s free allowance observed, "
+                "media private pending rights review)."
             ),
         )
         st.dataframe(pd.DataFrame(PRODUCT_DISTINCTION_ROWS), use_container_width=True, hide_index=True)

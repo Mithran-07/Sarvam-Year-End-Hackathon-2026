@@ -196,10 +196,11 @@ def test_cp35_holds_worker_digests_and_redaction() -> None:
     for rel in (
         "docs/CP35-INTEGRATION-REPORT.md",
         "docs/CP35-EXECUTION-AND-RECOGNITION-PACKAGE.md",
+        "docs/CP35-CONTENT-STUDIO-CLOSURE.md",
         "src/conformaindic/integrations/voice_agent_bridge.py",
         "src/conformaindic/integrations/content_studio_workflow.py",
     ):
         text = (REPO_ROOT / rel).read_text(encoding="utf-8")
         assert not re.search(r"/Us" + r"ers/", text)
-        assert not re.search(r"\b109" + r"[89]\.\d{2}\b", text)
+        assert not re.search(r"\b109" + r"[089]\.\d{2}\b", text)
         assert not re.search(r"\.gem" + r"ini/|anti" + r"gravity/brain", text)

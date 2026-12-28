@@ -76,12 +76,12 @@ Key verified safeguards in the public codebase:
 
 ## 5. CP35 — Voice Agents & Content Studio Integration Status *(Isolated Branch `cp35-product-integrations`)*
 
-> **Honesty invariant:** The **7/7 live-smoke-verified products** remain unchanged. Neither Voice Agents nor Content Studio is claimed as live-verified or counted toward 10 recognized products until explicit owner-approved live API execution completes.
+> **Honesty invariant:** Original **7/7 live-smoke-verified runtime products** remain unchanged. **Content Studio (`POST /dubbing/jobs`)** is now **`LIVE_API_VERIFIED_WITH_LIMITATIONS`** (single `15s` `en-IN → ta-IN` REST API execution; media stays private pending rights review). **Voice Agents** remains **`OFFLINE_VERIFIED / LIVE_BLOCKED`** pending owner target inputs and manifest approval.
 
-| Product | Code Modules Added | Official Integration Mechanism | Status | Live Gate / Est. Cost |
+| Product | Code Modules Added | Official Integration Mechanism | Status | Live Evidence / Gate |
 | --- | --- | --- | --- | --- |
+| **Content Studio (Dubbing)** | `integrations/content_studio_workflow.py` + `live_dubbing_15s.py` + `Product readiness` workbench | Async REST `POST /dubbing/jobs` (`editor_flow=false`, `voice_cloning=false`, exact AWS S3 host allowlist, `10/22` HTTP, `0` retries) | **`LIVE_API_VERIFIED_WITH_LIMITATIONS`** | `1` completed `15s` `en-IN → ta-IN` job (`15.0s` Tamil MP4 + SRT, owner audio accepted, `0.00` credit debit / `15s` free allowance consumed; original auto-check `false` preserved; `publication = blocked`) |
 | **Voice Agents (Samvaad)** | `integrations/voice_agent_bridge.py` + `Product readiness` interactive simulator | `@sarvam/voice-agents-embed` + Tests API `apps.sarvam.ai/api/evals/v1/{org_id}/{workspace_id}/test-suites` | **Offline Code: `VERIFIED`** · **Live API: `BLOCKED`** | `APPROVED_VOICE_MANIFEST_SHA256 = None` · ~`₹6.00` excl. GST (3 test runs) |
-| **Content Studio (Dubbing)** | `integrations/content_studio_workflow.py` + `Product readiness` dubbing workbench | Async REST `POST /dubbing/jobs` (`editor_flow=false`, `voice_cloning=false`, `max_http=23`, `0` retries) | **Offline Code: `VERIFIED`** · **Live API: `BLOCKED`** | `APPROVED_DUBBING_MANIFEST_SHA256 = None` · ~`₹10.00` (`15s` clip) / ~`₹66.00` (`98.8s` demo) excl. GST |
 | **Indus Cowork** | None | Interactive MCP consumer (no public app-to-Cowork client API) | **`NOT EXECUTED`** | Skipped — no dummy wrapper |
 
-See [`docs/CP35-INTEGRATION-REPORT.md`](docs/CP35-INTEGRATION-REPORT.md) for the exact regression fixes (Kannada English-closing lock, `"Normal index"` brand-preservation check, MP4 export-failure diagnostic) and owner live-approval checklist.
+See [`docs/CP35-CONTENT-STUDIO-CLOSURE.md`](docs/CP35-CONTENT-STUDIO-CLOSURE.md) and [`docs/CP35-INTEGRATION-REPORT.md`](docs/CP35-INTEGRATION-REPORT.md) for verified closure details, regression fixes, and Voice Agents preparation.
