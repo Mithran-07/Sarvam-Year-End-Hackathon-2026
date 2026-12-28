@@ -9,6 +9,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from conformaindic.scenarios import (
+    DEMO_EXAMPLES,
+    OFFLINE_FIXTURE_RESPONSES,
+    SCENARIO_QUESTION_ID,
+)
+
 
 @dataclass(frozen=True)
 class LanguageAppExample:
@@ -342,15 +348,65 @@ def get_translation_pair(language_code: str) -> dict[str, str]:
     }
 
 
-def get_dictation_fixture_example(language_code: str) -> dict[str, Any]:
-    """Return synthetic reviewer dictation correction fixture for Workflow E."""
+_AMBIGUOUS_DICTATION_NOTES: dict[str, str] = {
+    "kn-IN": "ಬಳಕೆದಾರರು ಶಾಪಿಂಗ್ ಪಟ್ಟಿ ಮತ್ತು ರಿಮೈಂಡರ್ ಎರಡನ್ನೂ ಕೇಳಿದ್ದಾರೆ; ದ್ವಂದ್ವಾರ್ಥ ಇರುವುದರಿಂದ ಮಾನವ ಪರಿಶೀಲನೆ ಅಗತ್ಯ.",
+    "ta-IN": "பயனர் ஷாப்பிங் பட்டியல் மற்றும் நினைவூட்டல் இரண்டையும் கேட்டுள்ளார்; குழப்பம் உள்ளதால் மனிதப் பரிசீலனை தேவை.",
+    "hi-IN": "उपयोगकर्ता ने शॉपिंग लिस्ट और रिमाइंडर दोनों पूछे हैं; अस्पष्टता के कारण मानव समीक्षा आवश्यक है।",
+    "en-US": "User asked about both a shopping list and a reminder; ambiguous multi-intent request held for human review.",
+}
+
+_HIGH_PTOP_DICTATION_NOTES: dict[str, str] = {
+    "kn-IN": "ಹಾಡನ್ನು ಪ್ಲೇ ಮಾಡಲು ಸ್ಪಷ್ಟ ವಿನಂತಿ (p_top=0.92), ಆದರೆ ವೈಜ್ಞಾನಿಕ ಪ್ರಮಾಣೀಕರಣ ಇನ್ನೂ ಬಾಕಿಯಿದೆ; ಮಾನವ ಪರಿಶೀಲನೆ ಅಗತ್ಯ.",
+    "ta-IN": "இசை இயக்குவதற்கான தெளிவான கோரிக்கை (p_top=0.92), ஆனால் புள்ளியியல் சான்றளிப்பு நிலுவையில் உள்ளது.",
+    "hi-IN": "संगीत चलाने का स्पष्ट अनुरोध (p_top=0.92), लेकिन सांख्यिकीय प्रमाणन अभी लंबित है।",
+    "en-US": "Clear music playback request (raw p_top=0.92), held for review pending statistical certification.",
+}
+
+
+def get_dictation_fixture_example(
+    language_code: str,
+    fixture_id: str | None = None,
+) -> dict[str, Any]:
+    """Return context-aware synthetic reviewer dictation correction fixture for Workflow E."""
     ex = get_app_example(language_code)
+    fid = (fixture_id or "").strip()
+    fid_lower = fid.casefold()
+
+    if "ambiguous" in fid_lower:
+        note_text = _AMBIGUOUS_DICTATION_NOTES.get(
+            ex.code,
+            (
+                f"Ambiguous shopping-list and reminder request in {ex.code}; "
+                "escalated for human confirmation (offline synthetic note)."
+            ),
+        )
+        suggested_label = "lists_query"
+    elif "high-ptop" in fid_lower or "high_ptop" in fid_lower:
+        note_text = _HIGH_PTOP_DICTATION_NOTES.get(
+            ex.code,
+            (
+                f"Clear high-confidence music playback request in {ex.code} (raw p_top=0.92); "
+                "still requires human review because certification is pending."
+            ),
+        )
+        suggested_label = "play_music"
+    elif "doc" in fid_lower or "injection" in fid_lower:
+        note_text = (
+            f"Untrusted document extract reviewed in {ex.code}; "
+            "embedded directives treated as inert data (offline synthetic note)."
+        )
+        suggested_label = ex.reviewer_correction_label
+    else:
+        note_text = ex.reviewer_dictation_note
+        suggested_label = ex.reviewer_correction_label
+
     return {
         "language_code": ex.code,
-        "note_text": ex.reviewer_dictation_note,
-        "suggested_label": ex.reviewer_correction_label,
+        "note_text": note_text,
+        "suggested_label": suggested_label,
         "filename": f"reviewer_note_{ex.code.replace('-', '_')}.wav",
         "is_synthetic_fixture": True,
+        "fixture_id": fid or None,
     }
 
 
@@ -370,9 +426,19 @@ class CuratedFixtureExample:
     p_second_18: float
     p_top_60: float
     p_second_60: float
+    english_translation: str = ""
 
 
 _PRIMARY_FIXTURE_CODES: frozenset[str] = frozenset({"kn-IN", "ta-IN", "hi-IN", "en-US"})
+
+_AMBIGUOUS_TRANSLATION = (
+    "Check what is on my shopping list and whether I have a reminder tomorrow."
+)
+
+_HIGH_PTOP_TRANSLATIONS: dict[str, str] = {
+    "ta-IN": "Play my favorite Carnatic music song loudly.",
+}
+_DEFAULT_HIGH_PTOP_TRANSLATION = "Play my favorite classical music track loudly."
 
 _AMBIGUOUS_UTTERANCES: dict[str, str] = {
     "kn-IN": "ನನ್ನ ಶಾಪಿಂಗ್ ಪಟ್ಟಿಯಲ್ಲಿ ಏನಿದೆ ಮತ್ತು ನಾಳೆ ಯಾವುದಾದರೂ ರಿಮೈಂಡರ್ ಇದೆಯೇ ನೋಡು",
@@ -407,13 +473,99 @@ def _normalize_fixture_text(text: str) -> str:
     return " ".join(text.strip().split()).casefold()
 
 
+def _day1_fixture_18_stats(language_code: str) -> tuple[str, float, float] | None:
+    """Return (runner_up_scenario, p_top_18, p_second_18) from OFFLINE_FIXTURE_RESPONSES."""
+    day1_match = next((d for d in DEMO_EXAMPLES if d.locale == language_code), None)
+    if day1_match is None:
+        return None
+    raw_resp = OFFLINE_FIXTURE_RESPONSES.get(day1_match.example_id)
+    if not isinstance(raw_resp, dict):
+        return None
+    answer = raw_resp.get("answers", {}).get(SCENARIO_QUESTION_ID, {})
+    probs = answer.get("probabilities", {})
+    if not isinstance(probs, dict) or len(probs) < 2:
+        return None
+    ranked = sorted(probs.items(), key=lambda kv: float(kv[1]), reverse=True)
+    return str(ranked[1][0]), float(ranked[0][1]), float(ranked[1][1])
+
+
 def get_curated_fixture_examples(language_code: str) -> tuple[CuratedFixtureExample, ...]:
-    """Return 3 distinct deterministic fixture scenarios for any language (fallback to en-US)."""
-    resolved_code = language_code if language_code in APP_EXAMPLES_BY_CODE else "en-US"
+    """Return 3 distinct deterministic fixture scenarios for any supported language.
+
+    Unsupported locales (e.g., ``fr-FR``) honestly return ``UNSUPPORTED_DEMO_EXAMPLE``
+    metadata under the requested locale ID instead of silently impersonating ``en-US``.
+    """
+    if language_code not in APP_EXAMPLES_BY_CODE:
+        ex = UNSUPPORTED_DEMO_EXAMPLE
+        fid_prefix = language_code.strip() or ex.code
+        return (
+            CuratedFixtureExample(
+                fixture_id=f"{fid_prefix}-default-01",
+                label="Example 1: Unsupported locale demo fixture",
+                description=(
+                    f"Unsupported locale ({fid_prefix}) offline fixture — NOT a supported "
+                    "benchmark language; always escalates to REVIEW."
+                ),
+                utterance=ex.utterance,
+                scenario_hint=ex.scenario_hint,
+                intent_hint=ex.intent_hint,
+                runner_up_scenario="datetime",
+                runner_up_intent="alarm_query",
+                p_top_18=0.64,
+                p_second_18=0.16,
+                p_top_60=0.58,
+                p_second_60=0.15,
+                english_translation=ex.english_translation,
+            ),
+            CuratedFixtureExample(
+                fixture_id=f"{fid_prefix}-ambiguous-02",
+                label="Example 2: Unsupported locale ambiguous fallback",
+                description=(
+                    f"Unsupported locale ({fid_prefix}) has no native ambiguous fixture; "
+                    "escalates to REVIEW."
+                ),
+                utterance=ex.utterance,
+                scenario_hint="lists",
+                intent_hint="lists_query",
+                runner_up_scenario="calendar",
+                runner_up_intent="calendar_query",
+                p_top_18=0.56,
+                p_second_18=0.28,
+                p_top_60=0.52,
+                p_second_60=0.27,
+                english_translation=ex.english_translation,
+            ),
+            CuratedFixtureExample(
+                fixture_id=f"{fid_prefix}-high-ptop-03",
+                label="Example 3: Unsupported locale high-p_top fallback",
+                description=(
+                    f"Unsupported locale ({fid_prefix}) has no native high-p_top fixture; "
+                    "raw probability never grants certified ACCEPT."
+                ),
+                utterance=ex.utterance,
+                scenario_hint="play",
+                intent_hint="play_music",
+                runner_up_scenario="audio",
+                runner_up_intent="audio_volume_up",
+                p_top_18=0.92,
+                p_second_18=0.03,
+                p_top_60=0.92,
+                p_second_60=0.03,
+                english_translation=ex.english_translation,
+            ),
+        )
+
+    resolved_code = language_code
     ex = APP_EXAMPLES_BY_CODE[resolved_code]
     is_primary = resolved_code in _PRIMARY_FIXTURE_CODES
 
-    runner_up_scenario_1 = "datetime" if ex.scenario_hint != "datetime" else "calendar"
+    day1_stats = _day1_fixture_18_stats(resolved_code)
+    if day1_stats is not None:
+        runner_up_scenario_1, p_top_18_1, p_second_18_1 = day1_stats
+    else:
+        runner_up_scenario_1 = "datetime" if ex.scenario_hint != "datetime" else "calendar"
+        p_top_18_1 = 0.72 if is_primary else 0.64
+        p_second_18_1 = 0.16
     runner_up_intent_1 = "alarm_query" if ex.intent_hint != "alarm_query" else "calendar_query"
 
     default_example = CuratedFixtureExample(
@@ -428,10 +580,11 @@ def get_curated_fixture_examples(language_code: str) -> tuple[CuratedFixtureExam
         intent_hint=ex.intent_hint,
         runner_up_scenario=runner_up_scenario_1,
         runner_up_intent=runner_up_intent_1,
-        p_top_18=0.72 if is_primary else 0.64,
-        p_second_18=0.16,
+        p_top_18=p_top_18_1,
+        p_second_18=p_second_18_1,
         p_top_60=0.68 if is_primary else 0.58,
         p_second_60=0.15,
+        english_translation=ex.english_translation,
     )
 
     ambiguous_example = CuratedFixtureExample(
@@ -450,6 +603,7 @@ def get_curated_fixture_examples(language_code: str) -> tuple[CuratedFixtureExam
         p_second_18=0.28,
         p_top_60=0.52,
         p_second_60=0.27,
+        english_translation=_AMBIGUOUS_TRANSLATION,
     )
 
     high_ptop_example = CuratedFixtureExample(
@@ -468,6 +622,9 @@ def get_curated_fixture_examples(language_code: str) -> tuple[CuratedFixtureExam
         p_second_18=0.03,
         p_top_60=0.92,
         p_second_60=0.03,
+        english_translation=_HIGH_PTOP_TRANSLATIONS.get(
+            resolved_code, _DEFAULT_HIGH_PTOP_TRANSLATION
+        ),
     )
 
     return (default_example, ambiguous_example, high_ptop_example)
@@ -483,10 +640,11 @@ def match_curated_fixture_example(language_code: str, text: str) -> CuratedFixtu
     for item in examples:
         if _normalize_fixture_text(item.utterance) == norm:
             return item
+        if item.english_translation and _normalize_fixture_text(item.english_translation) == norm:
+            return item
 
     # Also match default Example 1 curated Speech / Document / Translation fixture texts.
-    resolved_code = language_code if language_code in APP_EXAMPLES_BY_CODE else "en-US"
-    ex = APP_EXAMPLES_BY_CODE[resolved_code]
+    ex = get_app_example(language_code)
     default_aliases: list[str] = [
         ex.speech_transcript,
         ex.english_translation,

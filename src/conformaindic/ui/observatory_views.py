@@ -35,15 +35,24 @@ from conformaindic.data.cached_pilot_view import (
     load_cached_pilot_view,
 )
 from conformaindic.data.languages import (
+    APP_LANGUAGES,
     EXPLORATORY_LANGUAGE_CODES,
     PRIMARY_LANGUAGE_CODES,
     language_capability_matrix_rows,
+)
+from conformaindic.data.taxonomy import (
+    TAXONOMY_ID_INTENTS_60,
+    TAXONOMY_ID_SCENARIOS_18,
 )
 from conformaindic.governance.integrity import (
     UNSIGNED_HASH_DISCLAIMER,
     verify_artifact_bundle,
 )
+from conformaindic.integrations.content_studio import build_offline_dubbing_preview
 from conformaindic.integrations.registry import PRODUCT_REGISTRY
+from conformaindic.integrations.voice_agents import Mode, VoiceClarificationView
+from conformaindic.integrations.voice_agents_scenarios import CASES
+from conformaindic.science import p0_evidence
 from conformaindic.science.selective_risk import exact_screening_power
 from conformaindic.ui import (
     render_badge_row,
@@ -102,57 +111,103 @@ _SCIENTIFIC_READINESS_ITEMS: tuple[tuple[str, str, str], ...] = (
     ),
 )
 
-_PRODUCT_EVIDENCE_ROWS: tuple[tuple[str, str, str, str], ...] = (
-    (
-        "Sarvam Prism",
-        "39 canonical 60-intent (32 Phase 1 + 7 Phase 3) + 1 Day-1 18-scenario kn-IN (40 total) · 11/11 app locales (4 primary + 7 exploratory Indic) · not certified",
-        "Historical live smoke",
-        "mint",
-    ),
-    (
-        "Sarvam 105B",
-        "en-IN only · 3 calls (1 passed v2 reasoning_effort=none + 2 earlier failed attempts preserved) · never overrides verdict",
-        "Historical live smoke",
-        "mint",
-    ),
-    (
-        "Saaras v4 (STT)",
-        "kn-IN only · 1 call · owner non-native exploratory WAV · requires confirmation",
-        "Historical live smoke",
-        "mint",
-    ),
-    (
-        "Bulbul v4 Flash (TTS)",
-        "kn-IN only · 1 call · bulbul:v4-flash · non-publication rule C-04",
-        "Historical live smoke",
-        "mint",
-    ),
-    (
-        "Mayura / Translate",
-        "hi-IN → en-IN only · 1 call · mayura:v1 · isolated robustness path",
-        "Historical live smoke",
-        "mint",
-    ),
-    (
-        "Document AI (Vision)",
-        "en-IN only · 1 job (1-page synthetic PDF, 3 HTTP requests) · trusted=False · 8-day retention",
-        "Historical live smoke",
-        "mint",
-    ),
-    (
-        "Dictate",
-        "or-IN only (od-IN app locale) · 1 call · owner non-native exploratory WAV · requires confirmation",
-        "Historical live smoke",
-        "mint",
-    ),
-)
-
 _SAFEGUARD_LOCALE_PALETTE: list[str] = [
     COLORS["primary"],
     COLORS["ink"],
     COLORS["amber_text"],
     COLORS["secondary"],
 ]
+
+
+_PRODUCT_EVIDENCE_TITLE_BY_ID: dict[str, str] = {
+    "translate": "Mayura / Translate",
+    "doc-ai": "Document AI (Vision)",
+}
+
+_PRODUCT_EVIDENCE_DETAIL_BY_ID: dict[str, str] = {
+    "sarvam-prism": (
+        "39 canonical 60-intent (32 Phase 1 + 7 Phase 3) + 1 Day-1 18-scenario kn-IN (40 total) · "
+        "11/11 app locales (4 primary + 7 exploratory Indic) · not certified"
+    ),
+    "sarvam-105b": (
+        "en-IN only · 3 calls (1 passed v2 reasoning_effort=none + 2 earlier failed attempts preserved) · "
+        "never overrides verdict"
+    ),
+    "saaras": (
+        "kn-IN only · 1 call · owner non-native exploratory WAV · requires confirmation"
+    ),
+    "bulbul": (
+        "kn-IN only · 1 call · bulbul:v4-flash · non-publication rule C-04"
+    ),
+    "translate": (
+        "hi-IN → en-IN only · 1 call · mayura:v1 · isolated robustness path"
+    ),
+    "doc-ai": (
+        "en-IN only · 1 job (1-page synthetic PDF, 3 HTTP requests) · trusted=False · 8-day retention"
+    ),
+    "dictate": (
+        "or-IN only (od-IN app locale) · 1 call · owner non-native exploratory WAV · requires confirmation"
+    ),
+}
+
+
+def _plan_approval_state() -> tuple[str, str, str]:
+    """Return ``(sha_label, pill_label, pill_variant)`` from ``p0_evidence.APPROVED_PLAN_SHA256``."""
+    sha = p0_evidence.APPROVED_PLAN_SHA256
+    if sha:
+        short = f"{sha[:12]}…" if len(sha) > 12 else str(sha)
+        return short, "Approved (replay required)", "mint"
+    return "None", "Not approved", "amber"
+
+
+def _certified_language_count() -> int:
+    """Return certified primary language count (strictly 0 without verified live replay)."""
+    if p0_evidence.APPROVED_PLAN_SHA256 is None:
+        return 0
+    # Even when a plan digest is pinned, this offline UI has no live held-out replay.
+    return 0
+
+
+def _build_scientific_readiness_items() -> tuple[tuple[str, str, str], ...]:
+    """Build scientific readiness indicators dynamically reflecting plan approval state."""
+    sha_label, approval_status, _ = _plan_approval_state()
+    approval_detail = (
+        "APPROVED_PLAN_SHA256 remains None until explicit owner approval."
+        if p0_evidence.APPROVED_PLAN_SHA256 is None
+        else f"APPROVED_PLAN_SHA256 is set ({sha_label}); live held-out replay is still pending."
+    )
+    return (
+        *_SCIENTIFIC_READINESS_ITEMS[:-1],
+        ("Frozen plan approval", approval_status, approval_detail),
+    )
+
+
+def _build_product_evidence_rows() -> list[tuple[str, str, str, str]]:
+    """Derive product evidence rows dynamically from ``PRODUCT_REGISTRY``."""
+    rows: list[tuple[str, str, str, str]] = []
+    for prod in PRODUCT_REGISTRY:
+        if prod.live_verification_status == "LIVE_SMOKE_VERIFIED":
+            status_label, variant = "Historical live smoke", "mint"
+        elif prod.live_verification_status == "OFFLINE_ADAPTER_VERIFIED":
+            status_label, variant = "Offline adapter", "neutral"
+        else:
+            status_label, variant = str(prod.live_verification_status), "amber"
+        detail = _PRODUCT_EVIDENCE_DETAIL_BY_ID.get(
+            prod.product_id,
+            f"{prod.model_id} · {prod.live_calls_executed} calls · {prod.adapter_status}",
+        )
+        title = _PRODUCT_EVIDENCE_TITLE_BY_ID.get(prod.product_id, prod.display_name)
+        rows.append((title, detail, status_label, variant))
+    return rows
+
+
+def _render_fail_closed_error(section_name: str, exc: Exception) -> None:
+    """Display a clean fail-closed error banner without raw tracebacks."""
+    st.error(
+        f"Unable to load **{section_name}** ({type(exc).__name__}). "
+        "This view failed closed — no certification or external action was authorized. "
+        "Refresh the page or switch to another tab to continue."
+    )
 
 
 def _esc(value: object) -> str:
@@ -207,7 +262,7 @@ def _render_readiness_section(navigate_to: Callable[[str], None] | None) -> None
                 on_click=navigate_to,
                 args=("Evidence & policy",),
             )
-    render_readiness_indicators(_SCIENTIFIC_READINESS_ITEMS)
+    render_readiness_indicators(_build_scientific_readiness_items())
 
 
 def _render_cached_pilot_section(pilot_view: dict[str, Any]) -> None:
@@ -220,6 +275,7 @@ def _render_cached_pilot_section(pilot_view: dict[str, Any]) -> None:
             unavailable_reason = (
                 pilot_view.get("unavailable_reason") or "PRIVATE_EVIDENCE_NOT_INCLUDED"
             )
+            sha_label, _, _ = _plan_approval_state()
             render_notice_banner(
                 "Private pilot evidence not included in public checkout",
                 (
@@ -227,7 +283,7 @@ def _render_cached_pilot_section(pilot_view: dict[str, Any]) -> None:
                     "results/pilot_attempts.jsonl is intentionally excluded from the public repository "
                     "to protect provider request IDs and raw utterances. No pilot metrics or CP17-V "
                     "audit badges are displayed, and scientific certification remains OFF with "
-                    "APPROVED_PLAN_SHA256 = None."
+                    f"APPROVED_PLAN_SHA256 = {sha_label}."
                 ),
                 variant="neutral",
                 show_dot=True,
@@ -485,6 +541,19 @@ def _render_cached_pilot_section(pilot_view: dict[str, Any]) -> None:
 def _build_risk_coverage_chart(all_pts: list[dict[str, Any]]) -> alt.Chart:
     """Build a Figma-themed Altair risk–coverage chart (offline, local light surface)."""
     df_pts = pd.DataFrame(all_pts)
+    cov_vals = [float(p["coverage"]) for p in all_pts if p.get("coverage") is not None]
+    risk_vals = [
+        float(p["selective_risk"]) for p in all_pts if p.get("selective_risk") is not None
+    ]
+    x_domain = [
+        min(0.0, min(cov_vals)) if cov_vals else 0.0,
+        max(1.0, max(cov_vals)) if cov_vals else 1.0,
+    ]
+    y_max = max(risk_vals) * 1.08 if risk_vals else 1.0
+    y_domain = [
+        min(0.0, min(risk_vals)) if risk_vals else 0.0,
+        max(0.05, y_max),
+    ]
     return (
         alt.Chart(df_pts)
         .mark_line(strokeWidth=2.5)
@@ -492,6 +561,7 @@ def _build_risk_coverage_chart(all_pts: list[dict[str, Any]]) -> alt.Chart:
             x=alt.X(
                 "coverage:Q",
                 title="Acceptance coverage",
+                scale=alt.Scale(domain=x_domain, nice=True, clamp=False),
                 axis=alt.Axis(
                     labelColor=COLORS["secondary"],
                     titleColor=COLORS["ink"],
@@ -504,6 +574,7 @@ def _build_risk_coverage_chart(all_pts: list[dict[str, Any]]) -> alt.Chart:
             y=alt.Y(
                 "selective_risk:Q",
                 title="Selective risk (error among accepted)",
+                scale=alt.Scale(domain=y_domain, nice=True, clamp=False),
                 axis=alt.Axis(
                     labelColor=COLORS["secondary"],
                     titleColor=COLORS["ink"],
@@ -665,9 +736,11 @@ def _render_synthetic_observatory() -> None:
 
     st.markdown("#### Frozen P0 claim-bar check (`claim_supported=False` on synthetic data)")
     p0_rep = sim["p0_claim_report"]
+    sha_label, _, _ = _plan_approval_state()
     st.caption(
         f"Status: `{p0_rep['status']}` | `claim_supported={p0_rep['claim_supported']}` | "
-        f"`evidence_blocker={p0_rep.get('evidence_blocker')}` | `APPROVED_PLAN_SHA256=None`"
+        f"`evidence_blocker={p0_rep.get('evidence_blocker')}` | "
+        f"`APPROVED_PLAN_SHA256={sha_label}`"
     )
     st.dataframe(
         pd.DataFrame(
@@ -733,38 +806,87 @@ def render_workflow_f(
     navigate_to: Callable[[str], None] | None = None,
 ) -> None:
     """Render Tab 5: Language lab (Figma ``2:642`` + CP18-D + CP18-E)."""
+    total_langs = len(APP_LANGUAGES)
+    prism_smoke_count = sum(
+        1 for spec in APP_LANGUAGES if spec.product_live_status.prism == "LIVE_SMOKE_VERIFIED"
+    )
+    primary_count = len(PRIMARY_LANGUAGE_CODES)
+    primary_names = [_LOCALE_DISPLAY_NAMES.get(c, c) for c in PRIMARY_LANGUAGE_CODES]
+    primary_caption = (
+        f"{', '.join(primary_names[:-1])} and {primary_names[-1]}"
+        if len(primary_names) > 1
+        else ", ".join(primary_names)
+    )
+    certified_count = _certified_language_count()
+    cert_caption = (
+        "Approval and evaluation pending"
+        if p0_evidence.APPROVED_PLAN_SHA256 is None
+        else "Plan hash set · live evaluation replay pending"
+    )
+
     k1, k2, k3 = st.columns(3, gap="medium")
     with k1:
         render_kpi_card(
             "Application coverage",
-            "11 languages",
-            "11/11 Prism smoke · not certification",
+            f"{total_langs} languages",
+            f"{prism_smoke_count}/{total_langs} Prism smoke · not certification",
         )
     with k2:
         render_kpi_card(
             "Primary research scope",
-            "4 languages",
-            "Kannada, Tamil, Hindi and English",
+            f"{primary_count} languages",
+            primary_caption,
         )
     with k3:
         render_kpi_card(
             "Certified languages",
-            "0",
-            "Approval and evaluation pending",
+            str(certified_count),
+            cert_caption,
         )
 
     loader = load_cached_pilot_view_fn or load_cached_pilot_view
-    pilot_view = loader()
-    _render_cached_pilot_section(pilot_view)
+    try:
+        pilot_view = loader()
+        _render_cached_pilot_section(pilot_view)
+    except Exception as exc:
+        _render_fail_closed_error("cached pilot summary", exc)
+
     _render_readiness_section(navigate_to)
-    _render_synthetic_observatory()
+
+    try:
+        _render_synthetic_observatory()
+    except Exception as exc:
+        _render_fail_closed_error("synthetic research observatory", exc)
 
 
-def render_workflow_g(navigate_to: Callable[[str], None] | None = None) -> None:
+def render_workflow_g(
+    taxonomy_id: str | None = None,
+    navigate_to: Callable[[str], None] | None = None,
+) -> None:
     """Render Tab 6: Evidence & policy (Figma ``2:751`` + CP18-G)."""
-    bundle, contract, manifest = build_default_artifact_bundle()
-    report = verify_artifact_bundle(bundle, now_utc=DEFAULT_NOW_UTC)
-    receipt = build_default_manifest_receipt()
+    candidate_tax = (
+        taxonomy_id
+        or st.session_state.get("cp30_taxonomy_id")
+        or st.session_state.get("global_taxonomy")
+        or TAXONOMY_ID_INTENTS_60
+    )
+    active_tax = (
+        candidate_tax
+        if candidate_tax in (TAXONOMY_ID_SCENARIOS_18, TAXONOMY_ID_INTENTS_60)
+        else TAXONOMY_ID_INTENTS_60
+    )
+    is_scenarios_18 = active_tax == TAXONOMY_ID_SCENARIOS_18
+    tax_option_count = 18 if is_scenarios_18 else 60
+    tax_display = "MASSIVE 1.1 · 18 scenarios" if is_scenarios_18 else "MASSIVE 1.1 · 60 intents"
+    sha_label, approval_pill, approval_variant = _plan_approval_state()
+
+    try:
+        bundle, contract, manifest = build_default_artifact_bundle(taxonomy_id=active_tax)
+        report = verify_artifact_bundle(bundle, now_utc=DEFAULT_NOW_UTC)
+        receipt = build_default_manifest_receipt()
+    except Exception as exc:
+        _render_fail_closed_error("evidence & verification bundle", exc)
+        return
     receipt_meta = receipt.get("metadata", {})
 
     left_col, right_col = st.columns([1.45, 1.0], gap="medium")
@@ -777,7 +899,9 @@ def render_workflow_g(navigate_to: Callable[[str], None] | None = None) -> None:
             )
             render_notice_banner(
                 "REVIEW · Certification unavailable",
-                "Approval is absent; a plausible intent score cannot authorize an action.",
+                "Approval is absent; a plausible intent score cannot authorize an action."
+                if p0_evidence.APPROVED_PLAN_SHA256 is None
+                else "Live held-out replay is required; a plausible intent score cannot authorize an action.",
                 variant="amber",
                 show_dot=True,
             )
@@ -789,7 +913,7 @@ def render_workflow_g(navigate_to: Callable[[str], None] | None = None) -> None:
             )
             render_policy_row(
                 "Probability validation",
-                "Full 60-option canonical vector check",
+                f"Full {tax_option_count}-option canonical vector check",
                 "Preview",
                 "neutral",
             )
@@ -801,9 +925,9 @@ def render_workflow_g(navigate_to: Callable[[str], None] | None = None) -> None:
             )
             render_policy_row(
                 "Frozen plan approval",
-                "APPROVED_PLAN_SHA256 remains None",
-                "Not approved",
-                "amber",
+                f"APPROVED_PLAN_SHA256 = {sha_label}",
+                approval_pill,
+                approval_variant,
             )
             render_policy_row(
                 "Execution authorization",
@@ -815,7 +939,7 @@ def render_workflow_g(navigate_to: Callable[[str], None] | None = None) -> None:
             render_notice_banner(
                 "CP15 certified P0 replay limitation",
                 (
-                    "APPROVED_PLAN_SHA256 = None (unapproved). Certified P0 decide() requires "
+                    f"APPROVED_PLAN_SHA256 = {sha_label}. Certified P0 decide() requires "
                     "full raw cal-A/cal-B P0Calibration replay. verify_artifact_bundle() has no "
                     "calibration injection interface yet, so any stored certified P0 ACCEPT verdict "
                     "fails closed rather than trusting summary fields."
@@ -830,28 +954,22 @@ def render_workflow_g(navigate_to: Callable[[str], None] | None = None) -> None:
                     f"verdicts matched=`{report.verdicts_matched}/{report.verdicts_checked}`"
                 )
                 st.caption(report.integrity_message)
-                for code in (
-                    "LANGUAGE_NOT_CERTIFIED",
-                    "CALIBRATION_NOT_READY",
-                    "P0_CALIBRATION_REPLAY_REQUIRED",
-                    "NON_VERIFIED_EVIDENCE_CANNOT_CERTIFY_ACCEPT",
-                ):
-                    if code in REASON_CODE_EXPLANATIONS:
-                        st.write(f"- `{code}`: {REASON_CODE_EXPLANATIONS[code]}")
+                for code in sorted(REASON_CODE_EXPLANATIONS):
+                    st.write(f"- `{code}`: {REASON_CODE_EXPLANATIONS[code]}")
 
     with right_col:
         with st.container(border=True):
             _render_section_heading(
                 "Policy safeguards",
-                "Version-bound governance defaults for the frozen P0 specification.",
+                "Version-bound governance defaults for the active taxonomy.",
             )
             _render_kv_rows(
                 [
                     ("Model", "Sarvam Prism"),
-                    ("Taxonomy", "MASSIVE 1.1 · 60 intents"),
+                    ("Taxonomy", tax_display),
                     ("Conformal method", "Mondrian APS · α = 0.10"),
                     ("Risk target", "5% · target, not measured"),
-                    ("Primary locales", "kn-IN · ta-IN · hi-IN · en-US"),
+                    ("Primary locales", " · ".join(PRIMARY_LANGUAGE_CODES)),
                     ("Receipt version", contract.contract_version),
                     (
                         "External action auth",
@@ -900,26 +1018,34 @@ def render_workflow_g(navigate_to: Callable[[str], None] | None = None) -> None:
             "Interactive tamper detection matrix",
             "Clean unmodified bundle plus six adversarial tamper scenarios verified via verify_artifact_bundle().",
         )
-        rows = run_tamper_verification_scenarios()
-        st.dataframe(
-            pd.DataFrame(
-                [
-                    {
-                        "Scenario": r["scenario"],
-                        "Passed": r["passed"],
-                        "Integrity Status": r["integrity_status"],
-                        "Detected Codes": ", ".join(r["codes"]) or "NONE",
-                        "Verdicts Matched": r["verdicts_matched"],
-                    }
-                    for r in rows
-                ]
-            ),
-            use_container_width=True,
-            hide_index=True,
-        )
+        try:
+            rows = run_tamper_verification_scenarios()
+            st.dataframe(
+                pd.DataFrame(
+                    [
+                        {
+                            "Scenario": r["scenario"],
+                            "Passed": r["passed"],
+                            "Integrity Status": r["integrity_status"],
+                            "Detected Codes": ", ".join(r["codes"]) or "NONE",
+                            "Verdicts Matched": r["verdicts_matched"],
+                        }
+                        for r in rows
+                    ]
+                ),
+                use_container_width=True,
+                hide_index=True,
+            )
+        except Exception as exc:
+            _render_fail_closed_error("tamper detection matrix", exc)
 
     # Collapsed JSON inspectors
     with st.expander("Inspect Minimal A2 Canonical Receipt (Unsigned SHA-256)", expanded=False):
+        if is_scenarios_18:
+            st.caption(
+                "Note: this minimal A2 placeholder receipt binds to the frozen 60-intent P0 "
+                "manifest while the contract/manifest below reflect the active 18-scenario taxonomy."
+            )
         st.json(receipt)
     with st.expander("Inspect Frozen Protocol Manifest JSON", expanded=False):
         st.json(manifest.to_dict())
@@ -935,91 +1061,166 @@ def render_workflow_g(navigate_to: Callable[[str], None] | None = None) -> None:
 def render_readiness_tab(navigate_to: Callable[[str], None] | None = None) -> None:
     """Render Tab 7: Product readiness (Figma ``2:861`` + CP18-H)."""
     _ = navigate_to  # Reserved for future cross-tab links from readiness view.
+    total_products = len(PRODUCT_REGISTRY)
+    smoke_products = sum(
+        1 for p in PRODUCT_REGISTRY if p.live_verification_status == "LIVE_SMOKE_VERIFIED"
+    )
+    total_langs = len(APP_LANGUAGES)
+    prism_smoke_langs = sum(
+        1 for spec in APP_LANGUAGES if spec.product_live_status.prism == "LIVE_SMOKE_VERIFIED"
+    )
+    primary_count = len(PRIMARY_LANGUAGE_CODES)
+    indic_count = total_langs - 1 if any(s.code == "en-US" for s in APP_LANGUAGES) else total_langs
+    sha_label, _, _ = _plan_approval_state()
 
     k1, k2, k3 = st.columns(3, gap="medium")
     with k1:
         render_kpi_card(
             "Product adapters",
-            "7/7",
+            f"{smoke_products}/{total_products}",
             "Historical live smoke · Token Factory excluded",
         )
     with k2:
         render_kpi_card(
             "Prism language smoke",
-            "11/11",
-            "10 Indian languages + English · 4 primary eval",
+            f"{prism_smoke_langs}/{total_langs}",
+            f"{indic_count} Indian languages + English · {primary_count} primary eval",
         )
     with k3:
         render_kpi_card(
             "Public app mode",
             "Fixture-only",
-            "Zero live calls · APPROVED_PLAN_SHA256 = None",
+            f"Zero live calls · APPROVED_PLAN_SHA256 = {sha_label}",
         )
 
     st.markdown("")
+    try:
+        evidence_rows = _build_product_evidence_rows()
+        with st.container(border=True):
+            _render_section_heading(
+                f"{total_products}-product evidence status",
+                (
+                    f"All {smoke_products}/{total_products} ratified products have historical exploratory live API smoke verification "
+                    "scoped strictly to the locale(s) listed below — never all products in every language."
+                ),
+            )
+            for name, detail, status_label, variant in evidence_rows:
+                render_policy_row(name, detail, status_label, variant)
+            render_notice_banner(
+                "Historical live smoke evidence vs. public fixture-only execution",
+                (
+                    "Historical live smoke checks are exploratory only and are NOT scientific certification "
+                    f"(APPROVED_PLAN_SHA256 = {sha_label}). Current public deployed app runs strictly keyless "
+                    f"fixture-only with zero live API calls. Token Factory is audit-only and outside the "
+                    f"active {total_products}-product target; the remaining 4 Sarvam products are not integrated."
+                ),
+                variant="amber",
+                show_dot=True,
+            )
+
+        render_product_journey_stepper()
+
+        with st.container(border=True):
+            _render_section_heading(
+                f"Ratified {total_products}-product adapter registry",
+                "Endpoints, pricing references, adapter status, and live verification counts.",
+            )
+            st.dataframe(
+                pd.DataFrame([p.to_dict() for p in PRODUCT_REGISTRY])[
+                    [
+                        "display_name",
+                        "model_id",
+                        "endpoint",
+                        "pricing_summary",
+                        "adapter_status",
+                        "live_verification_status",
+                        "live_calls_executed",
+                        "eligibility_note",
+                    ]
+                ],
+                use_container_width=True,
+                hide_index=True,
+            )
+
+        with st.container(border=True):
+            _render_section_heading(
+                f"{total_langs}-language vs {primary_count}-language benchmark capability matrix",
+                (
+                    f"Prism smoke-tested on {prism_smoke_langs}/{total_langs} app languages "
+                    f"({primary_count} primary scientific evaluation languages + "
+                    f"{len(EXPLORATORY_LANGUAGE_CODES)} exploratory-only Indic languages); "
+                    "the other products are smoke-tested only on their "
+                    "single listed locale (see live_verified_products). "
+                    "Locale divergences: Bengali uses bn-IN on Sarvam vs bn-BD in MASSIVE 1.1 · "
+                    "Odia uses od-IN on Saaras/Bulbul/Translate/DocAI vs or-IN on Dictate · "
+                    "English uses en-US in MASSIVE 1.1 vs en-IN on Sarvam speech, translate, doc-ai, and dictate."
+                ),
+            )
+            st.dataframe(
+                pd.DataFrame(language_capability_matrix_rows()),
+                use_container_width=True,
+                hide_index=True,
+            )
+    except Exception as exc:
+        _render_fail_closed_error("product readiness registry", exc)
+
+    dub = build_offline_dubbing_preview()
     with st.container(border=True):
         _render_section_heading(
-            "7-product evidence status",
+            "Content Studio Accessibility (Optional Expansion — Offline Prepared)",
             (
-                "All 7/7 ratified products have historical exploratory live API smoke verification "
-                "scoped strictly to the locale(s) listed below — never all products in every language."
+                "Standalone English-to-Tamil dubbing workflow prepared offline only. "
+                "NOT counted among the 7/7 live-verified products and NOT live-executed."
             ),
         )
-        for name, detail, status_label, variant in _PRODUCT_EVIDENCE_ROWS:
-            render_policy_row(name, detail, status_label, variant)
-        render_notice_banner(
-            "Historical live smoke evidence vs. public fixture-only execution",
+        render_policy_row(
+            "Status & live verification",
+            f"{dub['direction']} · preset voice {dub['preset_voice_id']} (voice_cloning={dub['voice_cloning']}, editor_flow={dub['editor_flow']})",
+            dub["status_label"],
+            "amber",
+        )
+        render_policy_row(
+            "Proposed bounded request budget",
             (
-                "Historical live smoke checks are exploratory only and are NOT scientific certification "
-                "(APPROVED_PLAN_SHA256 = None). Current public deployed app runs strictly keyless "
-                "fixture-only with zero live API calls. Token Factory is audit-only and outside the "
-                "active 7-product target; the remaining 4 Sarvam products are not integrated."
+                f"Max {dub['proposed_max_jobs']} job · max {dub['proposed_max_http_requests']} HTTP requests · "
+                f"{dub['max_retries']} retries · exports {', '.join(dub['export_options'])} · "
+                f"est. ₹{dub['estimated_provider_charge_inr']:.2f} excl. GST (estimate only, not a cap)"
+            ),
+            "0 live calls executed",
+            "neutral",
+        )
+        render_notice_banner(
+            "Pre-live decision gate active (APPROVED_DUBBING_MANIFEST_SHA256 = None)",
+            (
+                f"Proposed {dub['proposed_detection_only_credit_threshold']}-credit threshold is detection-only "
+                f"(not a preventive spending control). {dub['free_allowance_note']} {dub['publication_notice']}"
             ),
             variant="amber",
             show_dot=True,
         )
 
-    render_product_journey_stepper()
 
+    example = CASES[0]
+    view = VoiceClarificationView(
+        mode=Mode.OFFLINE,
+        original_request=example.opening,
+        question=example.question,
+        user_response=example.sample_reply,
+        selection_origin="simulated",
+        evidence_ref="CP29-B synthetic scenario A",
+    )
     with st.container(border=True):
         _render_section_heading(
-            "Ratified 7-product adapter registry",
-            "Endpoints, pricing references, adapter status, and live verification counts.",
+            "Voice Agents · Offline fixture",
+            "Advisory clarification only. Provider-hosted simulations: not run. "
+            "Human voice interaction: unavailable.",
         )
-        st.dataframe(
-            pd.DataFrame([p.to_dict() for p in PRODUCT_REGISTRY])[
-                [
-                    "display_name",
-                    "model_id",
-                    "endpoint",
-                    "pricing_summary",
-                    "adapter_status",
-                    "live_verification_status",
-                    "live_calls_executed",
-                    "eligibility_note",
-                ]
-            ],
-            use_container_width=True,
-            hide_index=True,
+        render_policy_row("Synthetic request", view.original_request, "Tamil", "neutral")
+        render_policy_row("Clarification question", view.question, "Offline fixture", "neutral")
+        render_policy_row(
+            "Simulated selection", view.user_response, "No human consent", "neutral",
         )
-
-    with st.container(border=True):
-        _render_section_heading(
-            "11-language vs 4-language benchmark capability matrix",
-            (
-                "Prism smoke-tested on 11/11 app languages (4 primary scientific evaluation languages + "
-                "7 exploratory-only Indic languages); the other 6 products are smoke-tested only on their "
-                "single listed locale (see live_verified_products). "
-                "Locale divergences: Bengali uses bn-IN on Sarvam vs bn-BD in MASSIVE 1.1 · "
-                "Odia uses od-IN on Saaras/Bulbul/Translate/DocAI vs or-IN on Dictate · "
-                "English uses en-US in MASSIVE 1.1 vs en-IN on Sarvam speech, translate, doc-ai, and dictate."
-            ),
-        )
-        st.dataframe(
-            pd.DataFrame(language_capability_matrix_rows()),
-            use_container_width=True,
-            hide_index=True,
-        )
+        st.caption("External execution disabled · APPROVED_VOICE_MANIFEST_SHA256 = None")
 
 
 __all__ = [

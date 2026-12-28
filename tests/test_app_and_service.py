@@ -88,7 +88,12 @@ def test_tamper_scenarios_and_synthetic_dashboard():
 
 
 def test_streamlit_app_renders_without_exception():
-    at = AppTest.from_file("src/conformaindic/app.py", default_timeout=30)
+    import pathlib
+
+    app_path = str(pathlib.Path(__file__).resolve().parents[1] / "src" / "conformaindic" / "app.py")
+    at = AppTest.from_file(app_path, default_timeout=30)
     at.run()
+    assert not at.exception
+    at.button(key="nav_advanced").click().run()
     assert not at.exception
     assert len(at.tabs) == 8

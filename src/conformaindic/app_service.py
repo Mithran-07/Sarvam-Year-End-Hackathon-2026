@@ -151,37 +151,75 @@ _OFFLINE_MOCK_TOKEN = "offline-mock-transport-token"
 SAMPLE_UTTERANCES: dict[str, dict[str, str]] = get_sample_utterances_map()
 
 REASON_CODE_EXPLANATIONS: dict[str, str] = {
-    "LANGUAGE_NOT_CERTIFIED": (
-        "This primary benchmark language has not yet completed held-out live Clopper-Pearson "
-        "risk screening (0/4 primary languages certified). Decisions safely escalate to REVIEW."
+    # Active reason codes emitted by conformaindic.governance.decision.decide()
+    "INVALID_OR_MISSING_PROBABILITY_RECORD": (
+        "Input probability record was missing or failed structural normalization checks; "
+        "no label can be recommended (ABSTAIN)."
+    ),
+    "MISSING_OR_INVALID_CONTRACT": (
+        "No valid StatisticalDecisionContract was supplied; escalating to REVIEW."
+    ),
+    "INVALID_P0_PROBABILITY_RECORD": (
+        "P0 requires a canonical 60-intent probability vector with valid normalization metadata "
+        "and consistent top_label / top_probability."
+    ),
+    "TAXONOMY_HASH_MISMATCH": (
+        "Contract taxonomy SHA-256 does not match the expected canonical taxonomy hash."
+    ),
+    "MISSING_P0_EVIDENCE_BINDING": (
+        "Record is missing required frozen P0 binding metadata (primary locale, dataset_version=1.1, "
+        "protocol_manifest_sha256, or non-empty provider request_id)."
+    ),
+    "INVALID_P0_DECISION_INPUT": (
+        "Primary P0 decisioning rejects post-hoc scaled records and calibration/train/pilot rows "
+        "to prevent data leakage."
+    ),
+    "MISSING_PROVENANCE": (
+        "Record provenance metadata (provider, model_id, or source_kind) is missing or incomplete."
+    ),
+    "NON_VERIFIED_EVIDENCE_CANNOT_CERTIFY_ACCEPT": (
+        "Offline fixture or synthetic evidence is structurally barred from producing certified ACCEPT."
+    ),
+    "MODEL_VERSION_MISMATCH": (
+        "Response model_id does not match the contract model_id."
+    ),
+    "MISSING_PROMPT_HASH_PROVENANCE": (
+        "Record provenance is missing prompt_sha256 binding."
+    ),
+    "PROMPT_HASH_MISMATCH": (
+        "Prompt SHA-256 does not match the frozen contract prompt hash."
+    ),
+    "TAXONOMY_ID_MISMATCH": (
+        "Record taxonomy_id does not match the contract taxonomy_id."
+    ),
+    "PROTOCOL_MANIFEST_MISMATCH": (
+        "Contract protocol_manifest_sha256 does not match the expected frozen manifest."
+    ),
+    "MISSING_CONTRACT_EXPIRY": (
+        "Contract expires_utc is missing; failing closed to REVIEW."
+    ),
+    "MISSING_EVALUATION_TIMESTAMP": (
+        "Evaluation timestamp now_utc is missing; cannot verify contract freshness."
+    ),
+    "STALE_CALIBRATION_CONTRACT": (
+        "Contract expiry timestamp has passed; re-calibration is required before routing."
+    ),
+    "EVALUATION_BEFORE_CONTRACT_CREATION": (
+        "Evaluation timestamp precedes the contract created_utc timestamp."
+    ),
+    "INVALID_TIMESTAMP_FORMAT": (
+        "Contract or evaluation timestamp is not a valid timezone-aware ISO-8601 UTC string."
     ),
     "UNSUPPORTED_LANGUAGE": (
         "This language is outside the frozen 4-language P0 contract (either exploratory or "
         "unsupported). Exploratory and unsupported languages can NEVER receive certified ACCEPT."
     ),
-    "TRANSLATED_INPUT_NOT_CERTIFIED_UNDER_NATIVE_POLICY": (
-        "Input passed through Mayura/Translate on the isolated TRANSLATED_ROBUSTNESS_PATH. "
-        "Native-language statistical policies cannot certify translated inputs."
-    ),
-    "BELOW_SCREENED_PROBABILITY_THRESHOLD": (
-        "Raw top-1 probability p_top is below the screened selective-risk threshold."
-    ),
-    "NON_VERIFIED_EVIDENCE_CANNOT_CERTIFY_ACCEPT": (
-        "Offline fixture or synthetic evidence is structurally barred from producing certified ACCEPT."
-    ),
-    "CALIBRATION_NOT_READY": (
-        "No live held-out calibration threshold is bound for this contract yet."
-    ),
-    "EXPIRED_CONTRACT": (
-        "Contract expiry timestamp has passed; re-calibration is required before routing."
-    ),
     "P0_CALIBRATION_REPLAY_REQUIRED": (
         "Certified P0 decisions require full raw cal-A and cal-B P0Calibration replay bound to "
         "APPROVED_PLAN_SHA256 (currently None). Summary-only contracts cannot certify ACCEPT."
     ),
-    "INVALID_P0_PROBABILITY_RECORD": (
-        "P0 requires a canonical 60-intent probability vector with valid normalization metadata "
-        "and consistent top_label / top_probability."
+    "P0_PRIMARY_REQUIRES_RAW_PROBABILITIES": (
+        "Primary P0 certification requires native unscaled probabilities (temperature=None)."
     ),
     "INVALID_P0_THRESHOLD": (
         "P0 threshold must lie on the frozen 0.30..0.99 (0.01 step) calibration grid."
@@ -190,8 +228,62 @@ REASON_CODE_EXPLANATIONS: dict[str, str] = {
         "P0 screening delta must match the frozen Bonferroni family significance level "
         "(0.05/3 for the 3-Indic family or 0.0125 for the 4-language joint gate)."
     ),
-    "P0_PRIMARY_REQUIRES_RAW_PROBABILITIES": (
-        "Primary P0 certification requires native unscaled probabilities (temperature=None)."
+    "INSUFFICIENT_CONFORMAL_CALIBRATION": (
+        "Conformal calibration sample count is below the minimum required for valid prediction sets."
+    ),
+    "EXPLORATORY_OR_UNVERIFIED_LANGUAGE": (
+        "Exploratory or unverified languages cannot receive certified ACCEPT decisions."
+    ),
+    "TRANSLATED_INPUT_NOT_CERTIFIED_UNDER_NATIVE_POLICY": (
+        "Input passed through Mayura/Translate on the isolated TRANSLATED_ROBUSTNESS_PATH. "
+        "Native-language statistical policies cannot certify translated inputs."
+    ),
+    "LANGUAGE_RISK_SCREENING_NOT_CERTIFIED": (
+        "This language has not yet completed held-out live Clopper-Pearson selective-risk screening. "
+        "Decisions safely escalate to REVIEW."
+    ),
+    "MISSING_OR_INVALID_SCREENING_EVIDENCE_BINDING": (
+        "Language policy is missing a valid SHA-256 screening_record_ids_sha256 evidence binding."
+    ),
+    "INVALID_SCREENING_COUNTS": (
+        "Screening accepted/error counts are missing or inconsistent; failing closed to REVIEW."
+    ),
+    "SCREENING_ZERO_ACCEPTED_OBSERVATIONS": (
+        "Zero held-out observations were accepted in risk screening (m=0), so selective risk "
+        "upper bound is 1.0 and certification is blocked."
+    ),
+    "INVALID_SCREENING_DELTA": (
+        "Screening significance level delta is outside the permitted FWER bound."
+    ),
+    "CLAIMED_SCREENING_BOUND_MISMATCH": (
+        "Claimed Clopper-Pearson upper bound does not match independent recomputation."
+    ),
+    "RECOMPUTED_SCREENING_BOUND_EXCEEDS_RISK_TARGET": (
+        "Independently recomputed Clopper-Pearson upper bound exceeds the frozen 5% risk target."
+    ),
+    "INVALID_CONFORMAL_POLICY_PARAMETERS": (
+        "Conformal policy quantile, sample count, or method failed invariant verification."
+    ),
+    "EMPTY_CONFORMAL_PREDICTION_SET": (
+        "Calibrated conformal prediction set was empty; abstaining safely (ABSTAIN)."
+    ),
+    "BELOW_SCREENED_PROBABILITY_THRESHOLD": (
+        "Raw top-1 probability p_top is below the screened selective-risk threshold."
+    ),
+    "CERTIFIED_SCREENING_THRESHOLD_MET": (
+        "All governance, provenance, and selective-risk screening invariants passed; "
+        "routing-only ACCEPT (still does NOT authorize external actions)."
+    ),
+    # Legacy aliases retained for UI/test backward compatibility
+    "LANGUAGE_NOT_CERTIFIED": (
+        "Legacy alias for LANGUAGE_RISK_SCREENING_NOT_CERTIFIED: primary language has not yet "
+        "completed held-out live Clopper-Pearson risk screening."
+    ),
+    "CALIBRATION_NOT_READY": (
+        "Legacy alias: no live held-out calibration threshold is bound for this contract yet."
+    ),
+    "EXPIRED_CONTRACT": (
+        "Legacy alias for STALE_CALIBRATION_CONTRACT: contract expiry timestamp has passed."
     ),
 }
 
@@ -446,8 +538,11 @@ def prepare_document_intake(
         if include_injection
         else f"ticket_{language_code.replace('-', '_')}.pdf"
     )
-    if custom_text and custom_text.strip():
-        blocks = [line.strip() for line in custom_text.splitlines() if line.strip()]
+    cleaned_custom = (custom_text or "").strip()
+    ex = get_app_example(language_code)
+    fixture_title_line = ex.doc_body_lines[0].strip() if ex.doc_body_lines else ""
+    if cleaned_custom and cleaned_custom != fixture_title_line:
+        blocks = [line.strip() for line in cleaned_custom.splitlines() if line.strip()]
     else:
         blocks = get_doc_fixture_blocks(language_code, include_injection=include_injection)
     doc_sha = sha256_bytes(file_bytes) if file_bytes else sha256_bytes("\n".join(blocks).encode("utf-8"))
@@ -464,6 +559,62 @@ def prepare_document_intake(
     )
 
 
+def get_sidechannel_translation(
+    *,
+    language_code: str,
+    fixture_id: str | None = None,
+    original_text: str = "",
+) -> dict[str, Any]:
+    """Return a pure, non-mutating offline Mayura fixture translation for preview only.
+
+    Never mutates evaluation records, reason codes, or receipts, and never substitutes
+    Example 1's translation for another curated fixture or unmatched custom text.
+    """
+    lang_spec = resolve_language(language_code)
+    source_lang = (
+        sarvam_locale_for(language_code, "translate")
+        if lang_spec.tier != "unsupported"
+        else language_code
+    )
+    base: dict[str, Any] = {
+        "available": False,
+        "translated_text": None,
+        "source_language": source_lang,
+        "target_language": "en-IN",
+        "model": "mayura:v1",
+        "is_fixture": True,
+        "mutates_evaluation": False,
+        "note": "",
+    }
+    if language_code == "en-US":
+        base["note"] = "Already in English."
+        return base
+
+    matched: CuratedFixtureExample | None = None
+    cleaned_text = original_text.strip()
+    cleaned_fid = (fixture_id or "").strip()
+    if cleaned_text:
+        matched = match_curated_fixture_example(language_code, cleaned_text)
+    elif cleaned_fid:
+        examples = get_curated_fixture_examples(language_code)
+        matched = next((ex for ex in examples if ex.fixture_id == cleaned_fid), None)
+
+    if matched is not None and matched.english_translation:
+        base["available"] = True
+        base["translated_text"] = matched.english_translation
+        base["note"] = (
+            f"Offline Mayura fixture translation for {matched.fixture_id} "
+            "(side-channel preview only; does not alter evaluation or receipt)."
+        )
+        return base
+
+    base["note"] = (
+        "Offline Mayura translation is unavailable for unmatched custom text "
+        "(live translation API is disabled in offline mode)."
+    )
+    return base
+
+
 def prepare_dictation_review_note(
     decision: DecisionResult,
     language_code: str,
@@ -474,6 +625,7 @@ def prepare_dictation_review_note(
     confirmed_by_reviewer: bool = False,
     reviewer_label_suggestion: str | None = None,
     contract_version: str | None = None,
+    fixture_id: str | None = None,
 ) -> ReviewerDictationNote:
     """Workflow E: build Dictate-assisted reviewer note on REVIEW/ABSTAIN cases offline.
 
@@ -492,7 +644,7 @@ def prepare_dictation_review_note(
         if lang_spec.tier != "unsupported"
         else "en-IN"
     )
-    fx = get_dictation_fixture_example(language_code)
+    fx = get_dictation_fixture_example(language_code, fixture_id=fixture_id)
     note_text = (note_override or "").strip() or str(fx["note_text"])
     raw_bytes = audio_bytes if audio_bytes else b"RIFFfixture-dictate-wav-bytes"
     fname = filename or str(fx["filename"])
@@ -672,6 +824,7 @@ class WorkbenchResult:
     fixture_match_status: str = "MATCHED_CURATED_FIXTURE"
     fixture_id: str | None = None
     fixture_label: str | None = None
+    native_text: str | None = None
 
 
 def run_workbench(
@@ -698,6 +851,7 @@ def run_workbench(
     reviewer_dictation_enabled: bool = False,
     reviewer_dictation_confirmed: bool = False,
     reviewer_note_override: str | None = None,
+    fixture_id: str | None = None,
     now_utc: str = DEFAULT_NOW_UTC,
 ) -> WorkbenchResult:
     """Execute one complete offline workbench pass across Workflows A–E."""
@@ -708,7 +862,15 @@ def run_workbench(
     notes: list[str] = []
 
     pair = get_translation_pair(language_code)
-    base_text = text_input.strip() or pair["source_text"]
+    requested_fx: CuratedFixtureExample | None = None
+    if fixture_id:
+        requested_fx = next(
+            (fx for fx in get_curated_fixture_examples(language_code) if fx.fixture_id == fixture_id),
+            None,
+        )
+    base_text = text_input.strip() or (
+        requested_fx.utterance if requested_fx is not None else pair["source_text"]
+    )
 
     transcript_res: TranscriptResult | None = None
     doc_res: UntrustedDocumentExtract | None = None
@@ -756,22 +918,32 @@ def run_workbench(
     if enable_translate and lang_spec.tier != "unsupported":
         src_code = sarvam_locale_for(language_code, "translate")
         if src_code != "en-IN":
-            t_req = TranslationRequest(
-                text=effective_text[:950],
-                source_language_code=src_code,
-                target_language_code="en-IN",
-                model="mayura:v1",
-            )
-            translation_res = parse_translate_response(
-                fixture_translate_response(pair["english_translation"], src_code),
-                request=t_req,
-                latency_s=0.0,
-            )
-            effective_text = translation_res.translated_text
-            is_translated = True
-            notes.append(
-                "Mayura Translate ran in isolated TRANSLATED_ROBUSTNESS_PATH; native ACCEPT blocked."
-            )
+            pre_matched = match_curated_fixture_example(language_code, pre_translate_text)
+            if pre_matched is None and requested_fx is not None and not text_input.strip():
+                pre_matched = requested_fx
+            if pre_matched is not None and pre_matched.english_translation:
+                t_req = TranslationRequest(
+                    text=effective_text[:950],
+                    source_language_code=src_code,
+                    target_language_code="en-IN",
+                    model="mayura:v1",
+                )
+                translation_res = parse_translate_response(
+                    fixture_translate_response(pre_matched.english_translation, src_code),
+                    request=t_req,
+                    latency_s=0.0,
+                )
+                effective_text = translation_res.translated_text
+                is_translated = True
+                notes.append(
+                    f"Mayura Translate ran in isolated TRANSLATED_ROBUSTNESS_PATH for {pre_matched.fixture_id}; "
+                    "native ACCEPT blocked."
+                )
+            else:
+                notes.append(
+                    "Offline Mayura fixture cannot translate arbitrary custom text; "
+                    "original native text preserved without substituting another fixture's translation."
+                )
         else:
             notes.append(
                 "Input is already en-IN; translation skipped (native-language path preserved)."
@@ -941,6 +1113,7 @@ def run_workbench(
             note_override=reviewer_note_override,
             confirmed_by_reviewer=reviewer_dictation_confirmed,
             contract_version=contract.contract_version,
+            fixture_id=fixture_id,
         )
         notes.append(
             f"Dictate reviewer note prepared offline ({reviewer_note.dictation.language_code}); "
@@ -981,6 +1154,7 @@ def run_workbench(
         fixture_match_status=fixture_match_status,
         fixture_id=fixture_id,
         fixture_label=fixture_label,
+        native_text=pre_translate_text,
     )
 
 

@@ -18,6 +18,12 @@ from conformaindic.ui.components import (
     render_topbar,
     status_pill_html,
 )
+from conformaindic.ui.orb import (
+    DEFAULT_ORB_LABELS,
+    VALID_ORB_STATES,
+    build_ai_orb_html,
+    render_ai_orb,
+)
 from conformaindic.ui.theme import (
     COLORS,
     FIGMA_FILE_KEY,
@@ -59,5 +65,9 @@ __all__ = [
     "render_status_pill",
     "render_step_card",
     "render_topbar",
+    "DEFAULT_ORB_LABELS",
+    "VALID_ORB_STATES",
+    "build_ai_orb_html",
+    "render_ai_orb",
     "status_pill_html",
 ]

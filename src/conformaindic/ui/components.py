@@ -451,13 +451,12 @@ def render_readiness_indicators(items: Sequence[tuple[str, str, str]]) -> None:
 
 
 def render_sidebar_brand() -> None:
-    """Render the Figma sidebar ConformaIndic wordmark and section header."""
+    """Render the CP30 sidebar ConformaIndic wordmark and tagline."""
     markup = (
         '<div class="ci-sidebar-brand">'
         '<div class="ci-brand-wordmark">ConformaIndic</div>'
-        '<p class="ci-brand-tagline">Multilingual reliability &amp; evidence-bound governance</p>'
+        '<p class="ci-brand-tagline">Clarity in every language.</p>'
         "</div>"
-        '<div class="ci-sidebar-section-label">Workspace</div>'
     )
     st.markdown(markup, unsafe_allow_html=True)
 
@@ -466,11 +465,10 @@ def render_sidebar_mode_card() -> None:
     """Render the sidebar offline/unsigned trust mode callout card."""
     markup = (
         '<div class="ci-sidebar-mode-card" role="status">'
-        '<div class="ci-sidebar-mode-title">Public Fixture-Only Demo · Offline mode</div>'
+        '<div class="ci-sidebar-mode-title">Offline fixture demo</div>'
         '<p class="ci-sidebar-mode-body">'
-        "Zero live API calls are triggered from this interface. "
-        "Outputs use deterministic curated fixtures only, with unsigned local consistency checks; "
-        "scientific certification remains off."
+        "Zero live API calls and no external actions. Sample requests use local fixtures; "
+        "scientific certification is off."
         "</p>"
         "</div>"
     )

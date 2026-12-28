@@ -68,19 +68,27 @@ def _collect_apptest_text(at: AppTest) -> str:
 def test_streamlit_cloud_entrypoint_strips_api_key_and_renders_offline(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    orig_off = os.environ.get("CONFORMAINDIC_PUBLIC_OFFLINE_ONLY")
     monkeypatch.setenv("SARVAM_API_KEY", "dummy-should-be-stripped-value")
     monkeypatch.delenv("CONFORMAINDIC_PUBLIC_OFFLINE_ONLY", raising=False)
+    try:
+        at = AppTest.from_file(str(REPO_ROOT / "streamlit_app.py"), default_timeout=30)
+        at.run()
+        assert not at.exception
+        assert "SARVAM_API_KEY" not in os.environ
+        assert os.environ.get("CONFORMAINDIC_PUBLIC_OFFLINE_ONLY") == "1"
+        at.button(key="nav_advanced").click().run()
+        assert not at.exception
+        assert len(at.tabs) == 8
 
-    at = AppTest.from_file(str(REPO_ROOT / "streamlit_app.py"), default_timeout=30)
-    at.run()
-    assert not at.exception
-    assert len(at.tabs) == 8
-    assert "SARVAM_API_KEY" not in os.environ
-    assert os.environ.get("CONFORMAINDIC_PUBLIC_OFFLINE_ONLY") == "1"
-
-    rendered = _collect_apptest_text(at)
-    for forbidden in ("20261226_", "20261225_", "1099.", "/Users/"):
-        assert forbidden not in rendered, f"Forbidden literal leaked in UI: {forbidden!r}"
+        rendered = _collect_apptest_text(at)
+        for forbidden in ("20261226_", "20261225_", "1099.", "/Users/"):
+            assert forbidden not in rendered, f"Forbidden literal leaked in UI: {forbidden!r}"
+    finally:
+        if orig_off is None:
+            os.environ.pop("CONFORMAINDIC_PUBLIC_OFFLINE_ONLY", None)
+        else:
+            os.environ["CONFORMAINDIC_PUBLIC_OFFLINE_ONLY"] = orig_off
 
 
 def test_third_party_notices_contains_required_attributions_and_constraints() -> None:

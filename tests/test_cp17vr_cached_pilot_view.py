@@ -292,8 +292,11 @@ def test_verified_loader_banner_denominators_items_errors_and_highlights():
 
 
 def test_streamlit_apptest_renders_banner_tabs_and_redacts_secrets():
-    at = AppTest.from_file("src/conformaindic/app.py", default_timeout=30)
+    app_path = str(pathlib.Path(__file__).resolve().parents[1] / "src" / "conformaindic" / "app.py")
+    at = AppTest.from_file(app_path, default_timeout=30)
     at.run()
+    assert not at.exception
+    at.button(key="nav_advanced").click().run()
     assert not at.exception
     assert len(at.tabs) == 8
 
@@ -430,8 +433,11 @@ def test_streamlit_apptest_fails_closed_without_metrics_or_audit_badge(
     bad_att.write_text('{"duplicate": 1, "duplicate": 2}\n', encoding="utf-8")
     monkeypatch.setattr(cpv, "_DEFAULT_ATTEMPTS_PATH", bad_att)
 
-    at = AppTest.from_file("src/conformaindic/app.py", default_timeout=30)
+    app_path = str(pathlib.Path(__file__).resolve().parents[1] / "src" / "conformaindic" / "app.py")
+    at = AppTest.from_file(app_path, default_timeout=30)
     at.run()
+    assert not at.exception
+    at.button(key="nav_advanced").click().run()
     assert not at.exception
     assert len(at.tabs) == 8
 

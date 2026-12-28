@@ -1,7 +1,9 @@
-# ConformaIndic — Seven-Product Integration Evidence (`PRODUCT-EVIDENCE.md`)
+# ConformaIndic — Product Integration Evidence (`PRODUCT-EVIDENCE.md`)
 
+> **ConformaIndic — Stop confident AI mistakes before they become real-world actions.**
+>
 > **Review Scope & Evidence Separation:**
-> - **Public Deployed App ([`https://conformaindic.streamlit.app`](https://conformaindic.streamlit.app)):** Application release baseline `d44447f` runs **strictly keyless and fixture-only** (`CONFORMAINDIC_PUBLIC_OFFLINE_ONLY=1`, `SARVAM_API_KEY` stripped, **zero live API calls**).
+> - **Public Deployed App ([`https://conformaindic.streamlit.app`](https://conformaindic.streamlit.app)):** Runs **strictly keyless and fixture-only** (`CONFORMAINDIC_PUBLIC_OFFLINE_ONLY=1`, `SARVAM_API_KEY` stripped, **zero live API calls**).
 > - **Historical Exploratory Smoke Verification (`LIVE_SMOKE_VERIFIED`):** Executed privately during development **individually per product** in the **exact tested locale(s) below only** — *NOT* every product in every language, and *NOT* verified as a single live end-to-end chained call. Earlier failed attempts are preserved transparently.
 > - **Seven-Product Walkthrough Video:** [`https://drive.google.com/file/d/1wGoBx1X9pW8Db4RmgYYacy3p2gUZycdK/view?usp=share_link`](https://drive.google.com/file/d/1wGoBx1X9pW8Db4RmgYYacy3p2gUZycdK/view?usp=share_link) (`ConformaIndic-7Product-Demo.mp4`, `98.80s`, `1920×1080`, genuine fixture-only app capture).
 > - **Scientific Benchmark Certification:** **OFF** (`0/11` certified languages; `APPROVED_PLAN_SHA256 = None`; zero held-out benchmark scoring; private research gates remain `BLOCKED`).
@@ -27,6 +29,13 @@
 - **Token Factory (`clef` / `glm5.3-flash`):** Excluded from the 7-product target (`src/conformaindic/integrations/token_factory.py` retained live-blocked for audit only; `0` live calls).
 - **Optional cross-product split jobs (`7`):** Formally suspended (`SUSPENDED_OPTIONAL_OUT_OF_SCOPE_FOR_CP25`).
 - **Remaining 4 Sarvam products:** Not integrated in this release.
+
+### Offline-Prepared Optional Expansion Tracks (0 Live Calls — NOT Counted in 7/7)
+
+| Track | Source Adapter | Public UI Surface | Current Status | Explicit Safeguards & Holds |
+| --- | --- | --- | --- | --- |
+| **Content Studio (Dubbing)** | `src/conformaindic/integrations/content_studio.py` | **Product readiness** (Tab 7) | `OFFLINE_PREPARED_NOT_LIVE_VERIFIED` (`0` live calls) | `en-IN → ta-IN`, preset voice `ishita` (`voice_cloning=False`), proposed max 1 job / 23 HTTP / 0 retries / est. ₹66 excl. GST, unresolved 30 vs 60 min doc conflict; **`APPROVED_DUBBING_MANIFEST_SHA256 = None`** |
+| **Voice Agents** | `src/conformaindic/integrations/voice_agents.py` | **Product readiness** (Tab 7) | Offline fixture only (`0` live calls) | Advisory clarification only; provider-hosted simulations not run; no human consent; external execution disabled; **`APPROVED_VOICE_MANIFEST_SHA256 = None`** |
 
 ---
 

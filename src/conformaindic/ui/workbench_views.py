@@ -26,7 +26,9 @@ from conformaindic.app_service import (
 from conformaindic.data.app_examples import (
     get_app_example,
     get_curated_fixture_examples,
+    get_dictation_fixture_example,
     get_localized_ui_strings,
+    match_curated_fixture_example,
 )
 from conformaindic.data.languages import (
     APP_LANGUAGES,
@@ -285,19 +287,35 @@ def _render_decision_card_contents(
             "Certified conformal quantile is not yet measured.",
         )
 
-    # Top-5 Figma horizontal probability bars
+    # Top-5 Figma horizontal probability bars (collapsed under warning expander on unmatched custom text)
     ranked_top5 = wb.record.ranked_options()[:5]
     bar_variant = (
         "amber"
         if wb.record.top_probability < 0.70 or outcome == DecisionOutcome.ABSTAIN
         else "teal"
     )
-    render_probability_bars(
-        ranked_top5,
-        highlight_top=True,
-        bar_variant=bar_variant,
-        subtitle="Top-5 candidate probabilities (raw gated Prism distribution)",
-    )
+    if wb.fixture_match_status == "UNMATCHED_CUSTOM_TEXT_FALLBACK":
+        with st.expander(
+            "Default fixture probability distribution (NOT a score of your custom text)",
+            expanded=False,
+        ):
+            st.warning(
+                "These bars show the default curated fixture distribution because live "
+                "scoring is disabled in offline mode."
+            )
+            render_probability_bars(
+                ranked_top5,
+                highlight_top=True,
+                bar_variant=bar_variant,
+                subtitle="Default fixture top-5 probabilities (NOT your custom input)",
+            )
+    else:
+        render_probability_bars(
+            ranked_top5,
+            highlight_top=True,
+            bar_variant=bar_variant,
+            subtitle="Top-5 candidate probabilities (raw gated Prism distribution)",
+        )
 
     # Plain-language explanation upfront
     with st.expander("Why did ConformaIndic route here?", expanded=True):
@@ -556,6 +574,7 @@ def render_workflow_a(
                         enable_bulbul_audio=enable_bulbul,
                     )
             except Exception as exc:
+                st.error(f"Workflow A backend error: {exc}")
                 render_notice_banner(
                     "Workflow A validation error",
                     str(exc),
@@ -607,17 +626,27 @@ def render_workflow_b(
             )
             audio_bytes = uploaded.getvalue() if uploaded is not None else None
             audio_name = uploaded.name if uploaded is not None else None
+            if uploaded is not None:
+                st.warning(
+                    "Offline mode hashes uploaded audio bytes for provenance only and does NOT "
+                    "transcribe uploaded audio. The fixture transcript below is demonstration-only "
+                    "and NOT extracted from your file."
+                )
 
-            transcript_preview = prepare_speech_intake(
-                lang_code,
-                audio_bytes=audio_bytes,
-                filename=audio_name,
-            )
+            try:
+                transcript_preview = prepare_speech_intake(
+                    lang_code,
+                    audio_bytes=audio_bytes,
+                    filename=audio_name,
+                )
+            except Exception as exc:
+                st.error(f"Speech intake preview error: {exc}")
+                return
             edited_transcript = st.text_area(
                 "Review / edit transcript before confirming",
                 value=transcript_preview.transcript,
                 height=92,
-                key=f"wf_b_transcript_{lang_code}",
+                key=f"wf_b_transcript_{lang_code}_{transcript_preview.audio_sha256[:12]}",
             )
             st.caption(
                 f"Audio SHA-256: `{transcript_preview.audio_sha256[:16]}...` · "
@@ -687,6 +716,7 @@ def render_workflow_b(
                 render_notice_banner("Confirmation gate active", str(exc), variant="amber", show_dot=True)
                 return
             except Exception as exc:
+                st.error(f"Workflow B error: {exc}")
                 render_notice_banner("Workflow B error", str(exc), variant="danger", show_dot=True)
                 return
 
@@ -739,23 +769,37 @@ def render_workflow_c(
             doc_bytes = uploaded.getvalue() if uploaded is not None else None
             doc_name = uploaded.name if uploaded is not None else None
             custom_text = None
-            if uploaded is not None and uploaded.name.lower().endswith((".txt", ".md")):
-                custom_text = doc_bytes.decode("utf-8", errors="replace") if doc_bytes else None
-
-            extract = prepare_document_intake(
-                lang_code,
-                file_bytes=doc_bytes,
-                filename=doc_name,
-                include_injection=inject_demo,
-                custom_text=custom_text,
+            is_text_upload = (
+                uploaded is not None
+                and uploaded.name.lower().endswith((".txt", ".md"))
             )
+            if uploaded is not None and not is_text_upload:
+                st.warning(
+                    "Offline mode hashes uploaded PDF bytes for provenance only and does NOT "
+                    "parse uploaded PDFs. The fixture text below is demonstration-only and NOT "
+                    "extracted from your file."
+                )
+            if is_text_upload and doc_bytes is not None:
+                custom_text = doc_bytes.decode("utf-8", errors="replace")
+
+            try:
+                extract = prepare_document_intake(
+                    lang_code,
+                    file_bytes=doc_bytes,
+                    filename=doc_name,
+                    include_injection=inject_demo,
+                    custom_text=custom_text,
+                )
+            except Exception as exc:
+                st.error(f"Document intake preview error: {exc}")
+                return
 
             st.text_area(
                 "Sanitized untrusted document text (read-only preview)",
                 value=extract.sanitized_text,
                 height=110,
                 disabled=True,
-                key=f"wf_c_preview_{lang_code}_{inject_demo}",
+                key=f"wf_c_preview_{lang_code}_{inject_demo}_{extract.document_sha256[:12]}",
             )
             if extract.injection_flags:
                 render_notice_banner(
@@ -816,9 +860,14 @@ def render_workflow_c(
                 render_product_journey_stepper(active_stage="Confirm")
                 return
 
+            pathway = (
+                "document_injection_fixture"
+                if extract.injection_flags
+                else "document_fixture"
+            )
             try:
                 wb = run_workbench(
-                    input_pathway="document_injection_fixture" if inject_demo else "document_fixture",
+                    input_pathway=pathway,
                     language_code=lang_code,
                     text_input=custom_text or "",
                     taxonomy_id=taxonomy_id,
@@ -831,6 +880,7 @@ def render_workflow_c(
                 render_notice_banner("Confirmation gate active", str(exc), variant="amber", show_dot=True)
                 return
             except Exception as exc:
+                st.error(f"Workflow C error: {exc}")
                 render_notice_banner("Workflow C error", str(exc), variant="danger", show_dot=True)
                 return
 
@@ -882,12 +932,28 @@ def render_workflow_d(
                 value=True,
                 key="wf_d_enable_tr",
             )
+            matched_d = match_curated_fixture_example(lang_code, source_text)
+            if not enable_tr:
+                preview_value = "(Translation disabled — native path)"
+                preview_tag = "disabled"
+            elif matched_d is not None and matched_d.english_translation:
+                preview_value = matched_d.english_translation
+                preview_tag = matched_d.fixture_id
+            else:
+                preview_value = "(Offline Mayura translation unavailable for edited custom text)"
+                preview_tag = "custom"
+                st.warning(
+                    "Offline Mayura cannot translate arbitrary edited text (live translation API "
+                    "is disabled). Source text differs from curated fixtures, so no fixture "
+                    "translation is substituted."
+                )
+
             st.text_area(
                 "Offline English translation fixture",
-                value=ex.english_translation if enable_tr else "(Translation disabled — native path)",
+                value=preview_value,
                 height=90,
                 disabled=True,
-                key=f"wf_d_tgt_{lang_code}_{enable_tr}",
+                key=f"wf_d_tgt_{lang_code}_{enable_tr}_{preview_tag}",
             )
 
             if enable_tr:
@@ -940,14 +1006,20 @@ def render_workflow_d(
                 render_product_journey_stepper(active_stage="Translate")
                 return
 
-            wb = run_workbench(
-                input_pathway="text",
-                language_code=lang_code,
-                text_input=source_text,
-                taxonomy_id=taxonomy_id,
-                enable_translate=enable_tr,
-                enable_105b_explanation=True,
-            )
+            try:
+                wb = run_workbench(
+                    input_pathway="text",
+                    language_code=lang_code,
+                    text_input=source_text,
+                    taxonomy_id=taxonomy_id,
+                    enable_translate=enable_tr,
+                    enable_105b_explanation=True,
+                    fixture_id=matched_d.fixture_id if matched_d is not None else None,
+                )
+            except Exception as exc:
+                st.error(f"Workflow D error: {exc}")
+                render_notice_banner("Workflow D error", str(exc), variant="danger", show_dot=True)
+                return
             _render_decision_card_contents(
                 wb,
                 active_stage="Translate" if enable_tr else "Core",
@@ -964,6 +1036,11 @@ def render_workflow_e(
     """Workflow E — Human Review Queue & Dictate-Assisted Correction Notes."""
     left_col, right_col = st.columns([1.0, 1.38], gap="medium")
 
+    active_fixture_id = str(st.session_state.get("cp30_active_fixture_id") or "").strip() or None
+    active_text = str(st.session_state.get("cp30_active_text") or "").strip()
+    active_home_lang = str(st.session_state.get("cp30_language_code") or "").strip() or None
+    has_active_context = bool(active_text or active_fixture_id)
+
     with left_col:
         with st.container(border=True):
             _render_card_heading(
@@ -972,13 +1049,33 @@ def render_workflow_e(
             )
             _render_mode_switcher("", navigate_to, key_prefix="wf_e")
 
+            use_active_ctx = False
+            if has_active_context:
+                use_active_ctx = st.checkbox(
+                    "Bind active Home request context",
+                    value=False,
+                    key="wf_e_use_active_context",
+                )
+                if use_active_ctx:
+                    st.caption(
+                        f"Active context: fixture=`{active_fixture_id or 'custom'}` · "
+                        f"locale=`{active_home_lang or 'default'}`"
+                    )
+
             lang_options = [s.code for s in APP_LANGUAGES]
-            lang_code = st.selectbox(
+            selected_lang = st.selectbox(
                 "Case / reviewer dictation language",
                 options=lang_options,
                 format_func=_lang_label,
                 key="wf_e_lang",
             )
+            lang_code = (
+                active_home_lang
+                if (use_active_ctx and active_home_lang in lang_options)
+                else selected_lang
+            )
+            bound_fixture_id = active_fixture_id if use_active_ctx else None
+            bound_text_input = active_text if use_active_ctx else ""
             _render_language_badges(lang_code)
 
             dictate_locale = sarvam_locale_for(lang_code, "dictate")
@@ -992,17 +1089,19 @@ def render_workflow_e(
             else:
                 st.caption(f"Exact Dictate API locale: `{dictate_locale}`")
 
-            ex = get_app_example(lang_code)
+            fx_note = get_dictation_fixture_example(lang_code, fixture_id=bound_fixture_id)
+            note_key = f"wf_e_note_{lang_code}_{bound_fixture_id or 'default'}"
+            label_key = f"wf_e_label_{lang_code}_{bound_fixture_id or 'default'}"
             note_text = st.text_area(
                 "Dictated reviewer correction note (offline fixture)",
-                value=ex.reviewer_dictation_note,
+                value=str(fx_note["note_text"]),
                 height=100,
-                key=f"wf_e_note_{lang_code}",
+                key=note_key,
             )
             suggested = st.text_input(
                 "Reviewer suggested label (advisory only)",
-                value=ex.reviewer_correction_label,
-                key=f"wf_e_label_{lang_code}",
+                value=str(fx_note["suggested_label"]),
+                key=label_key,
             )
             confirmed = st.checkbox(
                 "Reviewer confirms note (does NOT override verdict)",
@@ -1033,20 +1132,60 @@ def render_workflow_e(
 
     with right_col:
         with st.container(border=True):
-            wb = run_workbench(
-                input_pathway="text",
-                language_code=lang_code,
-                taxonomy_id=taxonomy_id,
-                enable_105b_explanation=True,
-            )
-            rev_note = prepare_dictation_review_note(
-                wb.decision,
-                lang_code,
-                note_override=note_text,
-                confirmed_by_reviewer=confirmed,
-                reviewer_label_suggestion=suggested,
-                contract_version=wb.contract.contract_version,
-            )
+            try:
+                wb = run_workbench(
+                    input_pathway="text",
+                    language_code=lang_code,
+                    text_input=bound_text_input,
+                    taxonomy_id=taxonomy_id,
+                    enable_105b_explanation=True,
+                    fixture_id=bound_fixture_id,
+                )
+            except Exception as exc:
+                st.error(f"Workflow E error: {exc}")
+                render_notice_banner("Workflow E error", str(exc), variant="danger", show_dot=True)
+                return
+
+            if wb.decision.outcome not in (DecisionOutcome.REVIEW, DecisionOutcome.ABSTAIN):
+                _render_card_heading(
+                    "Decision accepted — no dictation note required",
+                    f"{wb.native_name} ({wb.language_code}) · Outcome: {wb.decision.outcome.value}",
+                    pill_label="ACCEPT",
+                    pill_variant="mint",
+                )
+                st.info(
+                    "Outcome is ACCEPT — reviewer dictation notes apply only to REVIEW or ABSTAIN outcomes."
+                )
+                r1_c1, r1_c2 = st.columns(2, gap="small")
+                with r1_c1:
+                    render_kpi_card(
+                        "Decision Outcome",
+                        wb.decision.outcome.value,
+                        "Certified routing-only outcome.",
+                    )
+                with r1_c2:
+                    render_kpi_card(
+                        "Top Recommendation",
+                        wb.decision.recommended_label or "None",
+                        "Routing only — external actions remain blocked.",
+                    )
+                _render_action_links(navigate_to, key_prefix="wf_e")
+                return
+
+            try:
+                rev_note = prepare_dictation_review_note(
+                    wb.decision,
+                    lang_code,
+                    note_override=note_text,
+                    confirmed_by_reviewer=confirmed,
+                    reviewer_label_suggestion=suggested,
+                    contract_version=wb.contract.contract_version,
+                    fixture_id=bound_fixture_id or wb.fixture_id,
+                )
+            except Exception as exc:
+                st.error(f"Dictation note error: {exc}")
+                render_notice_banner("Dictation note error", str(exc), variant="danger", show_dot=True)
+                return
 
             _render_card_heading(
                 "Escalated review record",

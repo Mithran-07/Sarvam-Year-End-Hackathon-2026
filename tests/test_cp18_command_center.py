@@ -47,16 +47,16 @@ MANIFEST_PATH = REPO_ROOT / "results" / "pilot_train_manifest.json"
 MASSIVE_DATA_DIR = REPO_ROOT / "data" / "massive-1.1" / "1.1" / "data"
 
 REQUIRED_PALETTE_HEXES = (
-    "#F4F6F4",
+    "#FAFBFE",
     "#FFFFFF",
-    "#087C6D",
-    "#172D2B",
-    "#E7F5EF",
-    "#FFF5DF",
-    "#DCE5E1",
-    "#075D52",
-    "#A63E3D",
-    "#FCEEEE",
+    "#4365B8",
+    "#292E40",
+    "#E8F5EE",
+    "#FDF5E6",
+    "#D8DEF1",
+    "#35519A",
+    "#A63437",
+    "#FDF0F0",
 )
 
 EXPECTED_TAB_LABELS = (
@@ -168,6 +168,9 @@ def _run_app() -> AppTest:
     at = AppTest.from_file(APP_PATH, default_timeout=30)
     at.run()
     assert not at.exception, f"Unexpected AppTest exception: {at.exception}"
+    # CP30: enter secondary Advanced workspace to test all 8 preserved views.
+    at.button(key="nav_advanced").click().run()
+    assert not at.exception, f"Unexpected AppTest exception entering Advanced workspace: {at.exception}"
     return at
 
 
@@ -181,10 +184,10 @@ def test_streamlit_config_toml_exact_figma_tokens():
     parsed = tomllib.loads(CONFIG_TOML_PATH.read_text("utf-8"))
     theme = parsed["theme"]
     assert theme["base"] == "light"
-    assert theme["primaryColor"] == "#087C6D"
-    assert theme["backgroundColor"] == "#F4F6F4"
+    assert theme["primaryColor"] == "#4365B8"
+    assert theme["backgroundColor"] == "#FAFBFE"
     assert theme["secondaryBackgroundColor"] == "#FFFFFF"
-    assert theme["textColor"] == "#172D2B"
+    assert theme["textColor"] == "#292E40"
 
 
 def test_theme_palette_offline_only_a11y_media_queries_and_navigation():
@@ -367,6 +370,9 @@ def test_apptest_sidebar_navigation_updates_workspace_tab_breadcrumb_and_title()
 
 def test_workbench_initial_waiting_state_and_completed_decision_cp18b_cp18c():
     at = _run_app()
+    # Home defaults to ta-IN (V-16 sync); select kn-IN explicitly for Kannada fixture checks.
+    at.selectbox(key="wf_a_lang").select("kn-IN").run()
+    assert not at.exception
 
     # Completed default state (fixture pre-populated for kn-IN)
     rendered = _collect_apptest_text(at)
@@ -390,6 +396,9 @@ def test_workbench_initial_waiting_state_and_completed_decision_cp18b_cp18c():
 
 def test_workbench_speech_document_translate_gates_and_odia_split():
     at = _run_app()
+    # Home defaults to ta-IN (V-16 sync); select kn-IN explicitly for Kannada fixture checks.
+    at.selectbox(key="wf_a_lang").select("kn-IN").run()
+    assert not at.exception
 
     # Initially all 3 intake gates are unconfirmed -> waiting card
     initial = _collect_apptest_text(at)
@@ -583,6 +592,9 @@ def test_product_readiness_honest_statuses_token_factory_and_language_counts():
 
 def test_public_fixture_demo_distinct_examples_and_custom_text_warning():
     at = _run_app()
+    # Home defaults to ta-IN (V-16 sync); select kn-IN explicitly for Kannada fixture checks.
+    at.selectbox(key="wf_a_lang").select("kn-IN").run()
+    assert not at.exception
     rendered = _collect_apptest_text(at)
     assert "Public Fixture-Only Demo" in rendered
 
@@ -686,9 +698,9 @@ def _wcag_contrast_ratio(fg: str, bg: str) -> float:
 
 def test_a11y_muted_contrast_and_44px_targets():
     muted_hex = COLORS["muted"]
-    assert muted_hex.upper() == "#526663"
+    assert muted_hex.upper() == "#5A6277"
     assert _wcag_contrast_ratio(muted_hex, "#FFFFFF") >= 4.5
-    assert _wcag_contrast_ratio(muted_hex, "#F4F6F4") >= 4.5
+    assert _wcag_contrast_ratio(muted_hex, "#FAFBFE") >= 4.5
 
     css = build_theme_css()
     assert re.search(
@@ -697,17 +709,8 @@ def test_a11y_muted_contrast_and_44px_targets():
         re.S,
     ), 'Expected min-height: 44px on [data-baseweb="tab"]'
     assert re.search(
-        r'\[data-testid="stElementContainer"\]:has\(\.ci-nav-active\)\s*\+\s*\[data-testid="stElementContainer"\]\s+button\s*\{[^}]*min-height:\s*44px',
+        r'\.ci-nav-active \+ div button,\s*\.ci-nav-default \+ div button\s*\{[^}]*min-height:\s*44px',
         css,
         re.S,
-    ), "Expected min-height: 44px on active sidebar nav button block"
-    assert re.search(
-        r'\[data-testid="stElementContainer"\]:has\(\.ci-nav-default\)\s*\+\s*\[data-testid="stElementContainer"\]\s+button\s*\{[^}]*min-height:\s*44px',
-        css,
-        re.S,
-    ), "Expected min-height: 44px on default sidebar nav button block"
-    assert (
-        '[data-testid="stElementContainer"]:has(.ci-nav-active) + [data-testid="stElementContainer"] button'
-        in css
-    )
+    ), "Expected min-height: 44px on sidebar nav buttons"
     assert ".ci-nav-active-marker" not in css

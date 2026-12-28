@@ -228,6 +228,10 @@ def enforce_live_gate(
             f"Live API call to {product_name} is BLOCKED by Day 2 no-spend policy. "
             "Use offline fixtures or pass allow_live=True only after owner approval."
         )
+    if not mock_only and os.environ.get("CONFORMAINDIC_PUBLIC_OFFLINE_ONLY", "").strip() == "1":
+        raise LiveCallBlockedError(
+            f"Live API call to {product_name} is BLOCKED by CONFORMAINDIC_PUBLIC_OFFLINE_ONLY=1."
+        )
     if not api_key:
         raise SarvamAuthError(
             f"SARVAM_API_KEY is missing or empty for {product_name}. Zero calls sent."
