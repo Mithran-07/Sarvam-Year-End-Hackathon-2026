@@ -49,8 +49,22 @@ from conformaindic.governance.integrity import (
     verify_artifact_bundle,
 )
 from conformaindic.integrations.content_studio import build_offline_dubbing_preview
+from conformaindic.integrations.content_studio_workflow import (
+    EDUCATIONAL_ASSETS,
+    PRODUCT_DISTINCTION_ROWS,
+    SAMPLE_DUBBED_FIXTURES,
+    build_educational_dubbing_plan,
+    diagnose_dubbing_export_result,
+    verify_dubbing_content_preservation,
+)
 from conformaindic.integrations.cp33l_validation import CP33L_CHECKPOINTS
 from conformaindic.integrations.registry import PRODUCT_REGISTRY
+from conformaindic.integrations.voice_agent_bridge import (
+    VoiceLanguageConsistencyError,
+    build_voice_embed_config,
+    get_voice_scenario_choices,
+    run_voice_clarification_session,
+)
 from conformaindic.integrations.voice_agents import Mode, VoiceClarificationView
 from conformaindic.integrations.voice_agents_scenarios import CASES
 from conformaindic.science import p0_evidence
@@ -1233,6 +1247,155 @@ def render_readiness_tab(navigate_to: Callable[[str], None] | None = None) -> No
             "Simulated selection", view.user_response, "No human consent", "neutral",
         )
         st.caption("External execution disabled · APPROVED_VOICE_MANIFEST_SHA256 = None")
+
+    # CP35 Interactive Voice Agents Multilingual Clarification Simulator
+    embed_cfg = build_voice_embed_config()
+    with st.container(border=True):
+        _render_section_heading(
+            "CP35 Interactive Voice Agents Clarification Workflow (Tamil / Kannada / English)",
+            (
+                f"Connects ConformaIndic's clarification contract to {embed_cfg.embed_package} "
+                "& the official Tests API. Live embed/dispatch stays fail-closed until owner approval."
+            ),
+        )
+        render_policy_row(
+            "Integration status",
+            f"embed_enabled={embed_cfg.embed_enabled} · est. Tests API run ₹{embed_cfg.estimated_tests_api_cost_inr:.2f} excl. GST",
+            "OFFLINE_BRIDGE_VERIFIED · LIVE_BLOCKED",
+            "amber",
+        )
+        if embed_cfg.canvas_setup_warning:
+            st.caption(embed_cfg.canvas_setup_warning)
+        va_c1, va_c2 = st.columns(2, gap="small")
+        with va_c1:
+            va_locale = st.selectbox(
+                "Voice session locale",
+                options=["kn-IN", "ta-IN", "en-IN"],
+                index=0,
+                key="cp35_va_locale",
+            )
+        with va_c2:
+            va_scenario = st.selectbox(
+                "Clarification scenario",
+                options=["ambiguous_clarification", "unsafe_transfer_refusal"],
+                format_func=lambda s: (
+                    "Ambiguous request clarification"
+                    if s == "ambiguous_clarification"
+                    else "Unsafe financial transfer refusal"
+                ),
+                key="cp35_va_scenario",
+            )
+        va_choices = get_voice_scenario_choices(va_locale, va_scenario)  # type: ignore[arg-type]
+        va_choice_map = dict(va_choices)
+        va_choice_key = st.selectbox(
+            "User response choice",
+            options=[k for k, _ in va_choices],
+            format_func=lambda k: va_choice_map[k],
+            key=f"cp35_va_choice_{va_locale}_{va_scenario}",
+        )
+        va_sim_regression = st.checkbox(
+            "Simulate CP33-L-B English closing regression (verify blocker catches it)",
+            value=False,
+            key="cp35_va_sim_reg",
+        )
+        try:
+            va_res = run_voice_clarification_session(
+                language_code=va_locale,
+                scenario_key=va_scenario,  # type: ignore[arg-type]
+                choice_key=va_choice_key,
+                closing_override=(
+                    "Thank you, your session is complete."
+                    if va_sim_regression and va_locale != "en-IN"
+                    else None
+                ),
+            )
+            render_policy_row("Localized opening", str(va_res.view.original_request), va_locale, "neutral")
+            render_policy_row("Clarification / Refusal", str(va_res.view.question), "tools=()", "neutral")
+            render_policy_row("Localized closing check", va_res.closing, "PASS", "mint")
+            st.caption(
+                f"can_override_decision={va_res.can_override_decision} · "
+                f"external_execution={va_res.external_execution} · "
+                f"language_consistent={va_res.language_consistent} · "
+                f"transcript_sha256={va_res.transcript_sha256[:16]}…"
+            )
+        except VoiceLanguageConsistencyError as exc:
+            render_notice_banner(
+                "Closing language regression blocked",
+                str(exc),
+                variant="danger",
+                show_dot=True,
+            )
+
+    # CP35 Interactive Content Studio Multilingual Dubbing Workbench
+    with st.container(border=True):
+        _render_section_heading(
+            "CP35 Content Studio Educational Dubbing Workbench",
+            (
+                "Distinct async video/audio/SRT localization pipeline (POST /dubbing/jobs) — "
+                "separate from Saaras STT, Bulbul TTS, and Mayura text translation."
+            ),
+        )
+        st.dataframe(pd.DataFrame(PRODUCT_DISTINCTION_ROWS), use_container_width=True, hide_index=True)
+        cs_c1, cs_c2, cs_c3 = st.columns(3, gap="small")
+        with cs_c1:
+            cs_asset = st.selectbox(
+                "Educational asset",
+                options=["briefing_15s", "demo_99s"],
+                format_func=lambda k: EDUCATIONAL_ASSETS[k].label,  # type: ignore[index]
+                key="cp35_cs_asset",
+            )
+        with cs_c2:
+            cs_lang = st.selectbox(
+                "Target language",
+                options=["ta-IN", "kn-IN", "hi-IN"],
+                index=0,
+                key="cp35_cs_lang",
+            )
+        with cs_c3:
+            cs_sample = st.selectbox(
+                "Terminology verifier sample",
+                options=["valid_ta", "cp33lc_defect"],
+                format_func=lambda k: SAMPLE_DUBBED_FIXTURES[k]["label"],
+                key="cp35_cs_sample",
+            )
+        cs_plan = build_educational_dubbing_plan(asset_key=cs_asset, target_lang=cs_lang)  # type: ignore[arg-type]
+        render_policy_row(
+            "REST API Plan (editor_flow=false, voice_cloning=false)",
+            (
+                f"{cs_plan.filename} ({cs_plan.whole_seconds}s) · {cs_plan.src_lang} → {cs_plan.target_lang} · "
+                f"max_http={cs_plan.max_http_requests}, retries={cs_plan.max_retries} · "
+                f"est. ₹{cs_plan.estimated_cost_inr_excl_gst:.2f} excl. GST"
+            ),
+            cs_plan.live_status,
+            "amber",
+        )
+        cs_check = verify_dubbing_content_preservation(
+            source_transcript=EDUCATIONAL_ASSETS[cs_asset].sample_source_transcript,  # type: ignore[index]
+            dubbed_text=SAMPLE_DUBBED_FIXTURES[cs_sample]["text"],
+            target_lang=SAMPLE_DUBBED_FIXTURES[cs_sample]["target_lang"],  # type: ignore[arg-type]
+        )
+        if cs_check.passed:
+            render_policy_row(
+                "Brand, uncertainty & safety preservation",
+                "ConformaIndic name, clarification statement, and no-external-action disclosure preserved.",
+                "PASS (human review required)",
+                "mint",
+            )
+        else:
+            render_notice_banner(
+                "Content preservation defect caught",
+                " · ".join(cs_check.issues),
+                variant="danger",
+                show_dot=True,
+            )
+        cs_diag = diagnose_dubbing_export_result(
+            {"exports": [{"type": "video_mp4", "status": "failed"}, {"type": "hq_video_mp4", "status": "failed"}]}
+        )
+        st.caption(
+            f"CP33-L-C Export Diagnostic ({cs_diag.overall_status}): "
+            f"failed={', '.join(cs_diag.failed_outputs)} · auto_retry_allowed={cs_diag.auto_retry_allowed} · "
+            f"{cs_diag.recommended_next_step}"
+        )
 
     with st.container(border=True):
         _render_section_heading(

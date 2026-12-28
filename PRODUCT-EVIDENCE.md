@@ -71,3 +71,17 @@ Key verified safeguards in the public codebase:
 5. **No empirical benchmark claims (`S3-09` & `S3-10 BLOCKED`):** No witnessed entropy transcript, held-out benchmark score, or comparative provider performance claim exists. Local SHA-256 digests check internal consistency only (unauthenticated provider origin).
 6. **Media, retention & IP terms:** Do **not** publish Bulbul-generated audio (`C-04`). Document AI retains uploads for **8 days**. Root `LICENSE` remains withheld pending final hackathon IP confirmation (`C-06`).
 7. **Public baseline vs. documentation update:** Application source code on `origin/main` remains anchored at release baseline `d44447fab310d406a63bedbb41ea098e51412179` (`ENGINEERING_FROZEN`).
+
+---
+
+## 5. CP35 — Voice Agents & Content Studio Integration Status *(Isolated Branch `cp35-product-integrations`)*
+
+> **Honesty invariant:** The **7/7 live-smoke-verified products** remain unchanged. Neither Voice Agents nor Content Studio is claimed as live-verified or counted toward 10 recognized products until explicit owner-approved live API execution completes.
+
+| Product | Code Modules Added | Official Integration Mechanism | Status | Live Gate / Est. Cost |
+| --- | --- | --- | --- | --- |
+| **Voice Agents (Samvaad)** | `integrations/voice_agent_bridge.py` + `Product readiness` interactive simulator | `@sarvam/voice-agents-embed` + Tests API `apps.sarvam.ai/api/evals/v1/{org_id}/{workspace_id}/test-suites` | **Offline Code: `VERIFIED`** · **Live API: `BLOCKED`** | `APPROVED_VOICE_MANIFEST_SHA256 = None` · ~`₹6.00` excl. GST (3 test runs) |
+| **Content Studio (Dubbing)** | `integrations/content_studio_workflow.py` + `Product readiness` dubbing workbench | Async REST `POST /dubbing/jobs` (`editor_flow=false`, `voice_cloning=false`, `max_http=23`, `0` retries) | **Offline Code: `VERIFIED`** · **Live API: `BLOCKED`** | `APPROVED_DUBBING_MANIFEST_SHA256 = None` · ~`₹10.00` (`15s` clip) / ~`₹66.00` (`98.8s` demo) excl. GST |
+| **Indus Cowork** | None | Interactive MCP consumer (no public app-to-Cowork client API) | **`NOT EXECUTED`** | Skipped — no dummy wrapper |
+
+See [`docs/CP35-INTEGRATION-REPORT.md`](docs/CP35-INTEGRATION-REPORT.md) for the exact regression fixes (Kannada English-closing lock, `"Normal index"` brand-preservation check, MP4 export-failure diagnostic) and owner live-approval checklist.
