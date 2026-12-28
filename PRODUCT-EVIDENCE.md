@@ -30,12 +30,12 @@
 - **Optional cross-product split jobs (`7`):** Formally suspended (`SUSPENDED_OPTIONAL_OUT_OF_SCOPE_FOR_CP25`).
 - **Remaining 4 Sarvam products:** Not integrated in this release.
 
-### Offline-Prepared Optional Expansion Tracks (0 Live Calls — NOT Counted in 7/7)
+### Offline-Prepared Optional Expansion Tracks *(NOT Counted in Historical 7/7 Smoke Table)*
 
 | Track | Source Adapter | Public UI Surface | Current Status | Explicit Safeguards & Holds |
 | --- | --- | --- | --- | --- |
-| **Content Studio (Dubbing)** | `src/conformaindic/integrations/content_studio.py` | **Product readiness** (Tab 7) | `OFFLINE_PREPARED_NOT_LIVE_VERIFIED` (`0` live calls) | `en-IN → ta-IN`, preset voice `ishita` (`voice_cloning=False`), proposed max 1 job / 23 HTTP / 0 retries / est. ₹66 excl. GST, unresolved 30 vs 60 min doc conflict; **`APPROVED_DUBBING_MANIFEST_SHA256 = None`** |
-| **Voice Agents** | `src/conformaindic/integrations/voice_agents.py` | **Product readiness** (Tab 7) | Offline fixture only (`0` live calls) | Advisory clarification only; provider-hosted simulations not run; no human consent; external execution disabled; **`APPROVED_VOICE_MANIFEST_SHA256 = None`** |
+| **Content Studio (Dubbing)** | `src/conformaindic/integrations/content_studio.py` + `live_dubbing_15s.py` | **Product readiness** (Tab 7) | **`LIVE_API_VERIFIED_WITH_LIMITATIONS`** *(1× 15s REST run; historical 98.8s preview unexecuted — see §5)* | `en-IN → ta-IN`, preset voice `ishita` (`voice_cloning=False`), `10/22` HTTP / `0` retries / `0.00` credit debit + `15s` free allowance observed; media private (`publication = blocked`); **`APPROVED_DUBBING_MANIFEST_SHA256 = None`** for any new call |
+| **Voice Agents** | `src/conformaindic/integrations/voice_agents.py` + `integrations/voice_agent_bridge.py` | **Product readiness** (Tab 7) | Offline fixture / bridge verified (`0` live calls) | Advisory clarification only; provider-hosted simulations not run; no human consent; external execution disabled; **`APPROVED_VOICE_MANIFEST_SHA256 = None`** |
 
 ---
 

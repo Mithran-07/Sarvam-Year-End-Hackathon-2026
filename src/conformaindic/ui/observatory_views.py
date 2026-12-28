@@ -1195,8 +1195,10 @@ def render_readiness_tab(navigate_to: Callable[[str], None] | None = None) -> No
         _render_section_heading(
             "Content Studio Accessibility (Optional Expansion — Offline Prepared)",
             (
-                "Standalone English-to-Tamil dubbing workflow prepared offline only. "
-                "NOT counted among the 7/7 live-verified products and NOT live-executed."
+                "Historical CP29-A offline-prepared 98.8s dubbing plan (NOT live-executed; "
+                "NOT counted in the historical 7/7 smoke table). See the CP35 Content Studio "
+                "workbench below for the completed 15s en-IN -> ta-IN live REST API run "
+                "(LIVE_API_VERIFIED_WITH_LIMITATIONS; media private pending rights review)."
             ),
         )
         render_policy_row(
@@ -1212,7 +1214,7 @@ def render_readiness_tab(navigate_to: Callable[[str], None] | None = None) -> No
                 f"{dub['max_retries']} retries · exports {', '.join(dub['export_options'])} · "
                 f"est. ₹{dub['estimated_provider_charge_inr']:.2f} excl. GST (estimate only, not a cap)"
             ),
-            "0 live calls executed",
+            "0 calls on public app (99s plan)",
             "neutral",
         )
         render_notice_banner(

@@ -1,5 +1,7 @@
 # CP35 — Live Execution Manifests, Credit Eligibility & Recognition Package
 
+> **Historical pre-execution snapshot:** Written before the completed `15s` Content Studio REST API run and before the updated owner-reported leaderboard (`286`, rank ~110). For current release status, copy-ready submissions, and the Voice Agents approval packet, see [`docs/CP35-CONTENT-STUDIO-CLOSURE.md`](CP35-CONTENT-STUDIO-CLOSURE.md) and [`docs/CP35-RELEASE-AND-SUBMISSION-PACKAGE.md`](CP35-RELEASE-AND-SUBMISSION-PACKAGE.md).
+
 **Branch:** `cp35-product-integrations` (isolated off live `cp34-release-candidate` `df30dec48c48b7f2aeef1a8235a0ba2f57985caa`)  
 **Zero live API calls executed · Zero credits spent · Zero pushes or deploys.**  
 **Cowork:** Explicitly skipped (`INELIGIBLE / NOT_EXECUTED`).

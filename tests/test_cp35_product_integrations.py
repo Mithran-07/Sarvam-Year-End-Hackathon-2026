@@ -194,9 +194,11 @@ def test_cp35_holds_worker_digests_and_redaction() -> None:
     assert not (REPO_ROOT / "LICENSE").exists()
 
     for rel in (
+        "PRODUCT-EVIDENCE.md",
         "docs/CP35-INTEGRATION-REPORT.md",
         "docs/CP35-EXECUTION-AND-RECOGNITION-PACKAGE.md",
         "docs/CP35-CONTENT-STUDIO-CLOSURE.md",
+        "docs/CP35-RELEASE-AND-SUBMISSION-PACKAGE.md",
         "src/conformaindic/integrations/voice_agent_bridge.py",
         "src/conformaindic/integrations/content_studio_workflow.py",
     ):
@@ -204,3 +206,91 @@ def test_cp35_holds_worker_digests_and_redaction() -> None:
         assert not re.search(r"/Us" + r"ers/", text)
         assert not re.search(r"\b109" + r"[089]\.\d{2}\b", text)
         assert not re.search(r"\.gem" + r"ini/|anti" + r"gravity/brain", text)
+
+
+def test_live_voice_prepare_and_fail_closed_run(tmp_path: Path) -> None:
+    import hashlib
+    import json
+    import os
+    import subprocess
+    import sys
+
+    from conformaindic.governance.integrity import sha256_canonical
+
+    inp = tmp_path.resolve() / "voice_input.json"
+    inp.write_text(
+        json.dumps(
+            {
+                "target": {
+                    "org_id": "synthetic-org-test",
+                    "workspace_id": "synthetic-ws-test",
+                    "app_id": "synthetic-app-test",
+                    "app_version": 3,
+                },
+                "agent_configuration_sha256": "0" * 64,
+            }
+        ),
+        encoding="utf-8",
+    )
+    os.chmod(inp, 0o600)
+
+    env = dict(os.environ)
+    env["PYTHONPATH"] = str(REPO_ROOT / "src")
+    env["CONFORMAINDIC_PUBLIC_OFFLINE_ONLY"] = "1"
+
+    prep = subprocess.run(
+        [sys.executable, "-m", "conformaindic.live_voice", "prepare", str(inp)],
+        capture_output=True,
+        check=False,
+        env=env,
+    )
+    assert prep.returncode == 0
+    payload = json.loads(prep.stdout.decode("utf-8"))
+    assert hashlib.sha256(prep.stdout).hexdigest() == sha256_canonical(payload)
+    assert payload["schema"] == "cp33-l-voice-v1"
+    assert payload["worker_sha256"] == EXPECTED_VOICE_WORKER_DIGEST
+    assert payload["suites"] == 1
+    assert payload["conversations"] == 3
+    assert payload["max_attempts"] == 10
+    assert payload["retries"] == 0
+    assert payload["telephone_calls"] == 0
+    assert payload["estimated_inr_before_tax"] == 6
+
+    manifest = tmp_path.resolve() / "voice_manifest.json"
+    manifest.write_bytes(prep.stdout)
+    os.chmod(manifest, 0o600)
+    run_proc = subprocess.run(
+        [sys.executable, "-m", "conformaindic.live_voice", "run", str(manifest)],
+        capture_output=True,
+        check=False,
+        env=env,
+    )
+    assert run_proc.returncode == 2
+    assert b"blocked or incomplete" in run_proc.stderr
+    assert b"synthetic-org-test" not in run_proc.stderr
+
+    # Extra template keys must be rejected by prepare mode.
+    bad_inp = tmp_path.resolve() / "bad_voice_input.json"
+    bad_inp.write_text(
+        json.dumps(
+            {
+                "schema": "cp33-l-voice-v1-input-template",
+                "target": {
+                    "org_id": "synthetic-org-test",
+                    "workspace_id": "synthetic-ws-test",
+                    "app_id": "synthetic-app-test",
+                    "app_version": 3,
+                },
+                "agent_configuration_sha256": "0" * 64,
+            }
+        ),
+        encoding="utf-8",
+    )
+    os.chmod(bad_inp, 0o600)
+    bad_prep = subprocess.run(
+        [sys.executable, "-m", "conformaindic.live_voice", "prepare", str(bad_inp)],
+        capture_output=True,
+        check=False,
+        env=env,
+    )
+    assert bad_prep.returncode == 2

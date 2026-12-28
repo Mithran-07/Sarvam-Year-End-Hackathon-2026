@@ -1,5 +1,7 @@
 # CP35 — Genuine Voice Agents & Content Studio Integration Report
 
+> **Historical pre-execution snapshot:** Content Studio's single `15s` `en-IN → ta-IN` live REST run has since completed (**`LIVE_API_VERIFIED_WITH_LIMITATIONS`**). For current release status, copy-ready ninth-product recognition, and the Voice Agents live approval packet, see [`docs/CP35-CONTENT-STUDIO-CLOSURE.md`](CP35-CONTENT-STUDIO-CLOSURE.md) and [`docs/CP35-RELEASE-AND-SUBMISSION-PACKAGE.md`](CP35-RELEASE-AND-SUBMISSION-PACKAGE.md).
+
 **Branch:** `cp35-product-integrations` (isolated branch off verified `cp34-release-candidate` `df30dec48c48b7f2aeef1a8235a0ba2f57985caa`)  
 **Frozen baselines untouched:** `cp34-release-candidate` (`df30dec`), `cp34-day5-dec29-candidate` (`2ae5f7e`), `cp33-l-closure` (`0a29f88`), private `main` (`f450442f`).  
 **External / billable actions executed:** **ZERO** (no live API calls, no purchases, no pushes, no deploys).
