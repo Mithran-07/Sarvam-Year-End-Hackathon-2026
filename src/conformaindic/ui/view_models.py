@@ -234,6 +234,15 @@ def build_cp30_resolution_receipt(
     reviewer_note_locale: str | None = None,
 ) -> dict[str, Any]:
     """Build an unsigned local consistency receipt bound by canonical SHA-256."""
+    if (
+        wb.fixture_match_status != "MATCHED_CURATED_FIXTURE"
+        or wb.language_tier == "unsupported"
+        or not wb.fixture_id
+        or wb.fixture_id != fixture_id
+        or wb.language_code != language_code
+        or wb.taxonomy_id != taxonomy_id
+    ):
+        raise ValueError("UNAVAILABLE: receipt requires matching offline evidence.")
     record_sha = sha256_canonical(wb.record.to_dict())
     cleaned_note = (reviewer_note_text or "").strip()
     note_payload: dict[str, Any] | None = None

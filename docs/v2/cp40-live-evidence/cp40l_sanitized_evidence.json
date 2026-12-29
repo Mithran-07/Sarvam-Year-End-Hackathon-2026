@@ -1,0 +1,151 @@
+{
+  "started_utc": "2026-12-28T18:17:09.323Z",
+  "before_balance_credits": null,
+  "server": "http://127.0.0.1:8795",
+  "steps": [
+    {
+      "step": "playground_en_browser",
+      "ok": true,
+      "text_excerpt": "Skip to main content\nViveka AI\nIntelligence with judgment.\nHome\nPlayground\nStories\nLab\nExplore\nEN\nTry Viveka\nWhat would you like to check?\n\nSee when Viveka can accept, when it asks for a missing detail, and when automation is withheld.\n\nConnected to local offline backend · Zero live API keys · Zero external actions\nOffline (CP38 fixtures)\nLive Sarvam API · Ready\nCalls left: Prism 2 · 105B 2\nT · Synthetic scenarios\nBackend fixture\nVoice preview\nDocument unavailable\nதமிழ் · Tamil\nहिन्दी · Hindi\nಕನ್ನಡ · Kannada\nEnglish\nతెలుగు · Telugu\nമലയാളം · Malayalam\nবাংলা · Bengali\nमराठी · Marathi\nગુજરાતી · Gujarati\nਪੰਜਾਬੀ · Punjabi\nଓଡ଼ିଆ · Odia\nRequest text to analyze\nI consent to send this text to Sarvam API (no retries, wallet credits only after approval).\nInclude Sarvam 105B advisory explanation (never overrides verdict)\nReset\nAnalyze live\n\nTRY ANOTHER SCENARIO\n\nMissing ₹10,000 transfer\nCancel vs reschedule train ticket\nBilling vs technical outage\nAddress update vs new certificate\nCode-mixed payment confirmation\n\nReal offline backend fixtures (33 curated, routed through app_service.run_workbench):\n\n[kn-IN] Example 1: Default curated request\n[kn-IN] Example 2: Ambiguous / low-margin\n[kn-IN] Example 3: High raw p_top (>0.90 cutoff)\n[ta-IN] Example 1: Default curated request\n[ta-IN] Example 2: Ambiguous / low-margin\n[ta-IN] Example 3: High raw p_top (>0.90 cutoff)\nLIVE SARVAM API · Uncertifie"
+    },
+    {
+      "step": "saaras_kn_stt",
+      "http_status": 200,
+      "status": "TRANSCRIPT_READY",
+      "transcript": "ಬೆಂಗಳೂರು ಮತ್ತು ಮೈಸೂರು ತುಂಬ ಚೆನ್ನಾಗಿದೆ.",
+      "detected_language_code": "kn-IN",
+      "language_probability": null,
+      "audio_sha256": "518a5d2c49ec07b35e999d875f4e807bca3889643f5f380def764dbf0ac5452e",
+      "latency_s": 0.469,
+      "model": "saaras:v4",
+      "is_live": true
+    },
+    {
+      "step": "prism_105b_kn",
+      "http_status": 200,
+      "status": "READY",
+      "top_intent": "General",
+      "top_intent_id": "general",
+      "raw_top_probability": 0.910248,
+      "top2_margin": 0.890505,
+      "entropy_nats": 0.520717,
+      "backend_decision": "REVIEW",
+      "latency_s": 0.271,
+      "candidates": [
+        {
+          "id": "general",
+          "label": "General",
+          "probability": 0.910248,
+          "description": "Chit-chat, greetings, jokes, praise, complaints, or assistant capabilities"
+        },
+        {
+          "id": "recommendation",
+          "label": "Recommendation",
+          "probability": 0.019743,
+          "description": "Ask for local place, event, or movie recommendations"
+        },
+        {
+          "id": "qa",
+          "label": "Qa",
+          "probability": 0.018197,
+          "description": "General factual, math, currency, definition, or stock questions"
+        },
+        {
+          "id": "weather",
+          "label": "Weather",
+          "probability": 0.009261,
+          "description": "Ask for weather forecasts, temperature, or rain conditions"
+        },
+        {
+          "id": "transport",
+          "label": "Transport",
+          "probability": 0.00679,
+          "description": "Book taxis, check traffic, or query transit routes and tickets"
+        },
+        {
+          "id": "social",
+          "label": "Social",
+          "probability": 0.006256,
+          "description": "Post or read social media updates and complaints"
+        }
+      ],
+      "advisory_text": "The bound outcome was chosen as REVIEW because the contract_version sdc-cp40-live-uncertified triggered multiple screening failure reason codes, including PROMPT_HASH_MISMATCH and MISSING_CONTRACT_EXPIRY, which prevent automatic acceptance. This is uncertified exploratory statistical screening requiring human confirmation, and external actions remain blocked.",
+      "advisory_est_inr": 0.004705,
+      "advisory_guardrail_flags": [],
+      "advisory_error": null,
+      "is_live": true
+    },
+    {
+      "step": "bulbul_kn_tts",
+      "http_status": 200,
+      "status": "AUDIO_READY",
+      "model": "bulbul:v4-flash",
+      "speaker": "shubh_enhi_ads",
+      "char_count": 214,
+      "estimated_inr": 0.428,
+      "audio_sha256": "572a0b210a80bedb098291e09171d5ba0eb85ce90edb4391975ce0a7a389e18f",
+      "latency_s": 2.761,
+      "saved_private_wav": "cp40l_bulbul_kn.wav",
+      "is_live": true,
+      "error_message": null
+    },
+    {
+      "step": "saaras_or_stt",
+      "http_status": 200,
+      "status": "TRANSCRIPT_READY",
+      "transcript": "ଭୁବନେଶ୍ୱର ଆଉ ପୁରୀ ବହୁତ ଭଲା",
+      "detected_language_code": "od-IN",
+      "language_probability": null,
+      "audio_sha256": "b73eeef9ed919d28c53cc55aabdc68dcf3c0817acaf3b347d7a9e24b571a506c",
+      "latency_s": 0.431,
+      "model": "saaras:v4",
+      "is_live": true,
+      "error_message": null
+    },
+    {
+      "step": "bulbul_od_tts",
+      "http_status": 200,
+      "status": "AUDIO_READY",
+      "model": "bulbul:v4-flash",
+      "speaker": "shubh_enhi_ads",
+      "char_count": 221,
+      "estimated_inr": 0.442,
+      "audio_sha256": "6da9cb173884cdc1cd8bfe872772e169f9cc4c723f1182523863c2cb06747205",
+      "latency_s": 2.028,
+      "saved_private_wav": "cp40l_bulbul_od.wav",
+      "is_live": true,
+      "error_message": null
+    }
+  ],
+  "after_step1_caps": {
+    "calls_used": {
+      "prism": 1,
+      "sarvam_105b": 1,
+      "saaras": 0,
+      "bulbul": 0
+    },
+    "calls_remaining": {
+      "prism": 1,
+      "sarvam_105b": 1,
+      "saaras": 2,
+      "bulbul": 2
+    }
+  },
+  "final_caps": {
+    "calls_used": {
+      "prism": 2,
+      "sarvam_105b": 2,
+      "saaras": 2,
+      "bulbul": 2
+    },
+    "calls_remaining": {
+      "prism": 0,
+      "sarvam_105b": 0,
+      "saaras": 0,
+      "bulbul": 0
+    }
+  },
+  "console_errors": [],
+  "finished_utc": "2026-12-28T18:17:21.796Z",
+  "before_balance_redaction": "REDACTED_FOR_PUBLIC_RELEASE"
+}

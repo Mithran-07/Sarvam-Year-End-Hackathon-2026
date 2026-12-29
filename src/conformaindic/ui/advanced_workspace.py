@@ -133,9 +133,9 @@ def _safe_render_section(section_label: str, fn: Callable[[], None]) -> None:
     """Fail-closed UI error boundary preventing raw tracebacks in Advanced tabs."""
     try:
         fn()
-    except Exception as exc:
+    except Exception:
         st.error(
-            f"Unable to render **{section_label}** ({type(exc).__name__}). "
+            f"Unable to render **{section_label}** (offline error). "
             "This view failed closed — no certification or external action was authorized. "
             "Try switching tabs, resetting the request from Home, or selecting another language or taxonomy."
         )
@@ -143,6 +143,9 @@ def _safe_render_section(section_label: str, fn: Callable[[], None]) -> None:
 
 def _render_policy_comparison_expander(language_code: str, taxonomy_id: str) -> None:
     """Compact optional 3-policy comparison table bound to active Advanced language & taxonomy."""
+    if language_code == "fr-FR":
+        st.info("UNAVAILABLE · No policy comparison for an unsupported locale.")
+        return
     tax_short = "18 scenarios" if taxonomy_id == TAXONOMY_ID_SCENARIOS_18 else "60 intents"
     plan_sha = p0_evidence.APPROVED_PLAN_SHA256
     plan_label = f"{plan_sha[:12]}…" if plan_sha and len(plan_sha) > 12 else (plan_sha or "None")
@@ -187,10 +190,10 @@ def _render_policy_comparison_expander(language_code: str, taxonomy_id: str) -> 
                 "Mandatory REVIEW occurs here because approved empirical calibration and certification "
                 f"are absent (APPROVED_PLAN_SHA256 = {plan_label}). External execution is disabled for every policy."
             )
-        except Exception as exc:
+        except Exception:
             st.error(
                 f"Unable to build policy comparison for **{language_code}** / **{tax_short}** "
-                f"({type(exc).__name__}). This panel failed closed — no certification or external "
+                f"(offline error). This panel failed closed — no certification or external "
                 "action was authorized. Try choosing another language or taxonomy and retry."
             )
 

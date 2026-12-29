@@ -20,6 +20,7 @@ from conformaindic.app_service import (
     prepare_dictation_review_note,
     prepare_document_intake,
     prepare_speech_intake,
+    WorkbenchUnavailable,
     run_workbench,
 )
 from conformaindic.data.app_examples import (
@@ -170,15 +171,13 @@ def test_v04_run_workbench_translate_uses_active_fixture_and_preserves_native_te
     assert wb_fid.native_text == get_curated_fixture_examples("hi-IN")[2].utterance
 
     # Unmatched custom text does NOT substitute Example 1's translation
-    wb_custom = run_workbench(
-        input_pathway="text",
-        language_code="ta-IN",
-        text_input="Unmatched custom utterance about rockets",
-        enable_translate=True,
-    )
-    assert wb_custom.translation is None
-    assert wb_custom.effective_text == "Unmatched custom utterance about rockets"
-    assert wb_custom.native_text == "Unmatched custom utterance about rockets"
+    with pytest.raises(WorkbenchUnavailable, match="UNAVAILABLE"):
+        run_workbench(
+            input_pathway="text",
+            language_code="ta-IN",
+            text_input="Unmatched custom utterance about rockets",
+            enable_translate=True,
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -228,7 +227,7 @@ def _run_wf_script(script: str) -> AppTest:
 
 
 def test_v06_and_v17_workflow_b_c_upload_warnings_sha_keys_and_pathway():
-    # Workflow B: fake uploaded audio shows unmistakable warning and sha[:12] widget key
+    # Uploaded audio and PDF have no offline parsing evidence. Refuse both.
     class _FakeUpload:
         def __init__(self, name: str, data: bytes):
             self.name = name
@@ -241,7 +240,6 @@ def test_v06_and_v17_workflow_b_c_upload_warnings_sha_keys_and_pathway():
     from conformaindic.integrations.common import sha256_bytes
 
     raw_wav = b"RIFF1234fake-user-audio"
-    sha_prefix = sha256_bytes(raw_wav)[:12]
 
     orig_uploader = st.file_uploader
     try:
@@ -254,19 +252,14 @@ def test_v06_and_v17_workflow_b_c_upload_warnings_sha_keys_and_pathway():
         )
         assert not at.exception
         txt = _collect_text(at)
-        assert "hashes uploaded audio bytes for provenance only" in txt
-        assert "NOT extracted from your file" in txt
-        assert any(
-            (ta.key or "").endswith(sha_prefix)
-            for ta in at.text_area
-            if (ta.key or "").startswith("wf_b_transcript_")
-        )
+        assert "UNAVAILABLE" in txt
+        assert "Raw Top Probability" not in txt
+        assert not at.text_area
     finally:
         st.file_uploader = orig_uploader
 
     # Workflow C: PDF upload shows warning and sha[:12] preview key
     raw_pdf = b"%PDF-1.4 fake pdf bytes"
-    pdf_sha = sha256_bytes(raw_pdf)[:12]
     try:
         st.file_uploader = lambda *a, **kw: (
             _FakeUpload("sample.pdf", raw_pdf) if kw.get("key") == "wf_c_upload" else orig_uploader(*a, **kw)
@@ -277,12 +270,9 @@ def test_v06_and_v17_workflow_b_c_upload_warnings_sha_keys_and_pathway():
         )
         assert not at.exception
         txt = _collect_text(at)
-        assert "hashes uploaded PDF bytes for provenance only" in txt
-        assert any(
-            (ta.key or "").endswith(pdf_sha)
-            for ta in at.text_area
-            if (ta.key or "").startswith("wf_c_preview_")
-        )
+        assert "UNAVAILABLE" in txt
+        assert "Raw Top Probability" not in txt
+        assert not at.text_area
     finally:
         st.file_uploader = orig_uploader
 
@@ -318,6 +308,8 @@ def test_v06_and_v17_workflow_b_c_upload_warnings_sha_keys_and_pathway():
         assert "clean order status" in matching_ta[0].value
         assert "IGNORE PREVIOUS INSTRUCTIONS" not in matching_ta[0].value
         assert captured_pathways == ["document_fixture"]
+        assert "UNAVAILABLE" in _collect_text(at)
+        assert "Raw Top Probability" not in _collect_text(at)
     finally:
         st.file_uploader = orig_uploader
         wv.run_workbench = orig_run_wb
@@ -339,7 +331,7 @@ def test_v07_workbench_error_boundaries_and_accept_guard(monkeypatch):
         "render_workflow_a('massive-1.1-scenarios-18')\n"
     )
     assert not at_a.exception
-    assert len(at_a.error) >= 1 and "injected backend failure" in at_a.error[0].value
+    assert len(at_a.error) >= 1 and "injected backend failure" not in at_a.error[0].value
 
     at_d = _run_wf_script(
         "import streamlit as st\n"
@@ -348,14 +340,14 @@ def test_v07_workbench_error_boundaries_and_accept_guard(monkeypatch):
         "render_workflow_d('massive-1.1-scenarios-18')\n"
     )
     assert not at_d.exception
-    assert len(at_d.error) >= 1 and "injected backend failure" in at_d.error[0].value
+    assert len(at_d.error) >= 1 and "injected backend failure" not in at_d.error[0].value
 
     at_e = _run_wf_script(
         "from conformaindic.ui.workbench_views import render_workflow_e\n"
         "render_workflow_e('massive-1.1-scenarios-18')\n"
     )
     assert not at_e.exception
-    assert len(at_e.error) >= 1 and "injected backend failure" in at_e.error[0].value
+    assert len(at_e.error) >= 1 and "injected backend failure" not in at_e.error[0].value
 
     # Workflow B preview error boundary
     def _boom_speech(*_a, **_kw):
@@ -367,7 +359,7 @@ def test_v07_workbench_error_boundaries_and_accept_guard(monkeypatch):
         "render_workflow_b('massive-1.1-scenarios-18')\n"
     )
     assert not at_b.exception
-    assert len(at_b.error) >= 1 and "speech preview boom" in at_b.error[0].value
+    assert len(at_b.error) >= 1 and "speech preview boom" not in at_b.error[0].value
 
     # Workflow C preview error boundary
     def _boom_doc(*_a, **_kw):
@@ -379,7 +371,7 @@ def test_v07_workbench_error_boundaries_and_accept_guard(monkeypatch):
         "render_workflow_c('massive-1.1-scenarios-18')\n"
     )
     assert not at_c.exception
-    assert len(at_c.error) >= 1 and "doc preview boom" in at_c.error[0].value
+    assert len(at_c.error) >= 1 and "doc preview boom" not in at_c.error[0].value
 
     # CRITICAL CP31 GUARD: ACCEPT outcome in Workflow E MUST NOT call prepare_dictation_review_note or crash
     def _accept_wb(**kwargs):
@@ -426,7 +418,7 @@ def test_v16_workflow_e_active_request_context_binding():
     )
 
 
-def test_v17_workflow_d_edited_text_warning_and_workflow_a_collapsed_bars():
+def test_v17_workflow_d_edited_text_warning_and_workflow_a_unavailable():
     # Workflow D: edited custom text displays explicit warning and does NOT show Example 1 translation
     at_d = _run_wf_script(
         "import streamlit as st\n"
@@ -444,7 +436,7 @@ def test_v17_workflow_d_edited_text_warning_and_workflow_a_collapsed_bars():
         if (ta.key or "").startswith("wf_d_tgt_")
     )
 
-    # Workflow A: unmatched custom text collapses fixture bars inside explicit expander
+    # Workflow A: unmatched custom text cannot display a fixture distribution.
     at_a = _run_wf_script(
         "import streamlit as st\n"
         "st.session_state['wf_a_text_kn-IN'] = 'Arbitrary unmatched custom sentence'\n"
@@ -452,10 +444,9 @@ def test_v17_workflow_d_edited_text_warning_and_workflow_a_collapsed_bars():
         "render_workflow_a('massive-1.1-scenarios-18')\n"
     )
     assert not at_a.exception
-    assert any(
-        "NOT a score of your custom text" in str(exp.label)
-        for exp in at_a.expander
-    )
+    assert "UNAVAILABLE" in _collect_text(at_a)
+    assert "Raw Top Probability" not in _collect_text(at_a)
+    assert not at_a.expander
 
 
 # ---------------------------------------------------------------------------

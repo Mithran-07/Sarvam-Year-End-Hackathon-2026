@@ -1,0 +1,36 @@
+{
+  "base_url": "http://127.0.0.1:8790",
+  "api_endpoints_exercised": [
+    "/api/v2/history/restore",
+    "/api/v2/lab/threshold",
+    "/api/v2/languages",
+    "/api/v2/playground/analyze",
+    "/api/v2/playground/clarify",
+    "/api/v2/receipt/verify",
+    "/api/v2/scenarios",
+    "/api/v2/stories/transfer",
+    "/api/v2/stories/transfer/step",
+    "/api/v2/voice/respond",
+    "/api/v2/voice/transcribe"
+  ],
+  "console_errors": [],
+  "external_requests": [],
+  "failed_requests": [],
+  "checks": {
+    "pg_analyze_receipt": true,
+    "pg_clarify_resolved": true,
+    "pg_receipt_verified": true,
+    "pg_history_restored": true,
+    "pg_stale_cleared_on_locale": true,
+    "voice_kn_transcript": false,
+    "voice_kn_responded": true,
+    "voice_raw_audio_blocked": true,
+    "story_s5_reached": true,
+    "story_s5_blocks_next": true,
+    "story_s5_blocks_ch6": true,
+    "story_s6_clarify": true,
+    "story_s6_rechoose_escalate": true,
+    "lab_threshold_svg_rects": true,
+    "languages_loaded": true
+  }
+}

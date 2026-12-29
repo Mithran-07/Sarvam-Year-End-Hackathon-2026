@@ -1,0 +1,32 @@
+{
+  "base_url": "http://127.0.0.1:8790",
+  "captured_count": 2,
+  "console_errors": [],
+  "external_requests": [],
+  "results": [
+    {
+      "frame": "Home dark",
+      "node_id": "3:15381",
+      "reference_png": "Home dark.png",
+      "reference_exists": true,
+      "captured_fold": "app_home_dark_fold.png",
+      "captured_full": "app_home_dark_full.png",
+      "route": "/",
+      "theme": "dark",
+      "functional_status": "PASS",
+      "visual_status": "DEVIATIONS_PENDING"
+    },
+    {
+      "frame": "Home",
+      "node_id": "3:43",
+      "reference_png": "Home.png",
+      "reference_exists": true,
+      "captured_fold": "app_home_fold.png",
+      "captured_full": "app_home_full.png",
+      "route": "/",
+      "theme": "light",
+      "functional_status": "PASS",
+      "visual_status": "DEVIATIONS_PENDING"
+    }
+  ]
+}

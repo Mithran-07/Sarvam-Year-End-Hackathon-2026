@@ -1,0 +1,58 @@
+# Render Blueprint for Viveka AI V2 — Option 2 ($0/mo Zero-Cost Architecture, CP44-F3).
+# Pairs Vercel Hobby (React/Vite frontend) + Render Free (Python Docker backend)
+# + Upstash Redis Free (durable atomic integer micro-INR ledger).
+#
+# Defaults strictly to Mode A (keyless public offline exploration, $0 Free tier).
+#
+# Free-tier operational notes:
+#   - 512 MB RAM / 0.1 CPU; 750 free workspace instance-hours/month; no credit card.
+#   - Spins down after 15 minutes of inactivity (~30-60s cold start).
+#   - Platform HTTP request timeout supports up to 100 minutes (covers DocAI <= 377s).
+#   - Filesystem is EPHEMERAL: NEVER use LIVE_SESSION_LEDGER_PATH on Render Free.
+#
+# To configure Mode A (Offline) with a separate Vercel frontend:
+#   - Set CONFORMAINDIC_CORS_ORIGINS=https://<your-vercel-app>.vercel.app
+#
+# To enable Mode B (Authorized Judge Live Access at $0/mo) ONLY after explicit owner approval:
+#   1. Provision an Upstash Redis Free database (signed-up account; avoid anonymous 3-day sandbox).
+#   2. Enter these in Render's Environment / Secret Environment Variables UI (never commit values):
+#      - VIVEKA_DEPLOY_MODE=live
+#      - CONFORMAINDIC_PUBLIC_OFFLINE_ONLY=0
+#      - CONFORMAINDIC_LIVE_MODE=1
+#      - CONFORMAINDIC_ALLOW_REMOTE_LIVE=1
+#      - LIVE_REQUIRE_ORIGIN=1
+#      - LIVE_ALLOW_CROSS_ORIGIN_HTTPS=1
+#      - LIVE_ENFORCE_STRICT_MEDIA=1
+#      - CONFORMAINDIC_CORS_ORIGINS=https://<your-vercel-app>.vercel.app
+#      - UPSTASH_REDIS_REST_URL=https://<your-db>.upstash.io
+#      - UPSTASH_REDIS_REST_TOKEN=<secret>
+#      - UPSTASH_REDIS_LEDGER_KEY=viveka:cp44:judge_ledger
+#      - SARVAM_API_KEY=<secret>
+#      - LIVE_ACCESS_TOKEN=<secret >= 16 chars>
+#      - LIVE_EXPIRES_AT_UTC=<approved ISO-8601 UTC>
+#      - LIVE_GLOBAL_MAX_EST_INR=<approved INR cap>
+#      - plus approved per-product caps (LIVE_SESSION_MAX_*_CALLS).
+#   3. Do NOT set LIVE_SESSION_LEDGER_PATH alongside UPSTASH_REDIS_REST_URL.
+#   4. Do NOT upgrade to a paid Render plan or attach a paid disk without owner approval.
+
+services:
+  - type: web
+    name: viveka-ai-v2
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    envVars:
+      - key: VIVEKA_DEPLOY_MODE
+        value: offline
+      - key: CONFORMAINDIC_PUBLIC_OFFLINE_ONLY
+        value: "1"
+      - key: CONFORMAINDIC_SERVE_STATIC
+        value: "1"
+      - key: CONFORMAINDIC_ADAPTER_HOST
+        value: "0.0.0.0"
+      - key: CONFORMAINDIC_ENABLE_HSTS
+        value: "1"
+      # Set in Render dashboard to the exact Vercel production origin once deployed:
+      # - key: CONFORMAINDIC_CORS_ORIGINS
+      #   value: https://<your-vercel-app>.vercel.app

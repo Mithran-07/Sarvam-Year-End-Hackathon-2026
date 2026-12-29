@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="Viveka AI Scientific Methodology — Three Distinct Statistical Quantities">
+  <defs>
+    <clipPath id="sciClip"><rect width="1200" height="320" rx="18"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#sciClip)" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', sans-serif">
+    <rect width="1200" height="320" fill="#0C1C20"/>
+    <rect x="0.75" y="0.75" width="1198.5" height="318.5" rx="17.25" fill="none" stroke="#234147" stroke-width="1.5"/>
+
+    <text x="36" y="40" font-size="11" font-weight="700" fill="#54D6B5" letter-spacing="0.14em">SCIENTIFIC FOUNDATION · NEVER CONFLATED</text>
+    <text x="36" y="68" font-size="22" font-weight="700" fill="#FBF9F4">Three Distinct Reliability Quantities</text>
+
+    <!-- Card 1 -->
+    <rect x="36" y="96" width="356" height="148" rx="12" fill="#12282D" stroke="#087F70"/>
+    <text x="56" y="124" font-size="10.5" font-weight="700" fill="#54D6B5" letter-spacing="0.1em">QUANTITY 01 · COVERAGE</text>
+    <text x="56" y="150" font-size="20" font-weight="700" fill="#FBF9F4">Automation Coverage (&#966;)</text>
+    <text x="56" y="176" font-size="12" fill="#B6C7CF">Fraction of requests auto-accepted</text>
+    <text x="56" y="196" font-size="12" fill="#9CB6BA">at a frozen probability threshold &#964;.</text>
+    <text x="56" y="224" font-size="11" font-weight="600" fill="#54D6B5">Role: Maximize safely under risk bound</text>
+
+    <!-- Card 2 -->
+    <rect x="422" y="96" width="356" height="148" rx="12" fill="#1C2319" stroke="#D6A052"/>
+    <text x="442" y="124" font-size="10.5" font-weight="700" fill="#E8BE78" letter-spacing="0.1em">QUANTITY 02 · SELECTIVE RISK</text>
+    <text x="442" y="150" font-size="20" font-weight="700" fill="#FBF9F4">Selective Risk (R)</text>
+    <text x="442" y="176" font-size="12" fill="#D5CCB8">P(top-1 wrong | accepted) &#8804; r* = 5%</text>
+    <text x="442" y="196" font-size="12" fill="#B5B2A1">Screened on disjoint cal-B (Clopper–Pearson).</text>
+    <text x="442" y="224" font-size="11" font-weight="600" fill="#E8BE78">If accepted == 0 &#8594; null / Unavailable</text>
+
+    <!-- Card 3 -->
+    <rect x="808" y="96" width="356" height="148" rx="12" fill="#142430" stroke="#538BA8"/>
+    <text x="828" y="124" font-size="10.5" font-weight="700" fill="#89C4DF" letter-spacing="0.1em">QUANTITY 03 · SET COVERAGE</text>
+    <text x="828" y="150" font-size="20" font-weight="700" fill="#FBF9F4">Conformal Coverage (1&#8722;&#945;)</text>
+    <text x="828" y="176" font-size="12" fill="#BDD0DA">P(true label &#8712; C(x)) &#8805; 90% nominal</text>
+    <text x="828" y="196" font-size="12" fill="#9BB3BF">Mondrian APS (primary) &amp; LAC comparator.</text>
+    <text x="828" y="224" font-size="11" font-weight="600" fill="#89C4DF">Does NOT bound singleton top-1 error</text>
+
+    <!-- Bottom disclosure bar -->
+    <rect x="36" y="262" width="1128" height="38" rx="9" fill="#2A1C1D" stroke="#D97070" stroke-opacity="0.65"/>
+    <text x="600" y="286" text-anchor="middle" font-size="11.5" font-weight="600" fill="#F3B2B2">CURRENT STATUS: UNCERTIFIED &#8212; APPROVED_PLAN_SHA256 = None &#183; Live calibration unavailable &#183; Stories &amp; Lab curves are SYNTHETIC illustrations</text>
+  </g>
+</svg>

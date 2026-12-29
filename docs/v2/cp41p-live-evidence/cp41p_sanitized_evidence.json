@@ -1,0 +1,64 @@
+{
+  "started_utc": "2026-12-28T19:53:32.095Z",
+  "before_balance_credits": null,
+  "commit": "06a98c64899b7933824058b9a33b6d6d2de8f9e5",
+  "workflows": {
+    "A_arbitrary_en": {
+      "ok": true,
+      "has_105b": true,
+      "has_review": true,
+      "excerpt": "LIVE SARVAM API · Uncertified\nClarify\nDecision: REVIEW\nNo silent fallback\nTop candidate: Calendar (76%)\n\nModel: sarvam-prism · Latency: 0.267s · Calibrated: Unavailable\n\nCalendar\n76.0%\nTakeaway\n17.9%\nRecommendation\n0.8%\nGeneral\n0.7%\nIot\n0.6%\nEmail\n0.6%\nSarvam 105B advisory explanation (never overrides verdict)\n\nThe bound outcome REVIEW was chosen for contract_version sdc-cp40-live-uncertified because the screening evidence was non-verified, the language risk screening was not certified, and there were missing or invalid screening evidence bindings with zero accepted observations. This is uncer"
+    },
+    "B_multilingual_ta": {
+      "ok": true,
+      "has_105b": true,
+      "has_review": true,
+      "excerpt": "LIVE SARVAM API · Uncertified\nClarify\nDecision: REVIEW\nNo silent fallback\nTop candidate: Alarm (84%)\n\nModel: sarvam-prism · Latency: 0.21s · Calibrated: Unavailable\n\nAlarm\n84.2%\nWeather\n8.4%\nCalendar\n2.3%\nQa\n0.7%\nIot\n0.7%\nGeneral\n0.6%\nSarvam 105B advisory explanation (never overrides verdict)\n\nThe bound outcome REVIEW was chosen for contract_version sdc-cp40-live-uncertified because the screening returned non-verified evidence, language risk screening not certified, missing or invalid screening evidence binding, and zero accepted observations. This is uncertified exploratory statistical screen"
+    },
+    "C_doc_ai_extract": {
+      "ok": true,
+      "excerpt": "Document AI Extraction (PDF, PNG, JPEG, WebP · max 10 MB)\nLive Document AI unavailable offline\nI consent to send this non-sensitive document to Sarvam Document AI (processed in memory only, zero server retention).\nExtract with Document AI\nClose\nUNTRUSTED EXTRACT · Review required\n1 page(s) · est. ₹0.50\nLoad confirmed text into Playground →\nRequest text to analyze\nI consent to send this text to the authorized live Sarvam API (zero automatic retries).\nInclude Sarvam 105B advisory explanation (never overrides verdict)\nAnalyze live\n\nTRY ANOTHER SCENARIO\n\nMissing ₹10,000 transfer\nCancel vs reschedule train ticket\nBilling vs technical outage\nAddress update vs new certificate\nCode-mixed payment con"
+    },
+    "C_doc_ai_downstream": {
+      "ok": true,
+      "has_105b": true,
+      "has_review": true,
+      "excerpt": "LIVE SARVAM API · Uncertified\nClarify\nDecision: REVIEW\nNo silent fallback\nTop candidate: Calendar (59%)\n\nModel: sarvam-prism · Latency: 0.156s · Calibrated: Unavailable\n\nCalendar\n59.5%\nLists\n36.0%\nGeneral\n0.7%\nAlarm\n0.4%\nQa\n0.4%\nRecommendation\n0.3%\nSarvam 105B advisory explanation (never overrides verdict)\n\nThe bound outcome was chosen as REVIEW under contract_version sdc-cp40-live-uncertified because the screening evidence did not meet the threshold for certification and the utterance triggered multiple risk flags. This is uncertified exploratory statistical screening requiring human confirma"
+    },
+    "D_voice_complete": {
+      "stt_status": 200,
+      "transcript": "ಬೆಂಗಳೂರು ಮತ್ತು ಮೈಸೂರು ತುಂಬ ಚೆನ್ನಾಗಿದೆ.",
+      "stt_latency_s": 0.465,
+      "prism_status": 200,
+      "top_intent": "General",
+      "raw_top_prob": 0.910248,
+      "decision": "REVIEW",
+      "advisory_text": "The bound outcome was chosen as REVIEW for contract_version sdc-cp40-live-uncertified because the screening evidence is non-verified and the utterance triggered language risk screening that is not certified. This is uncertified exploratory statistical screening requiring human confirmation, and external actions remain blocked.",
+      "tts_status": 200,
+      "tts_latency_s": 6.535,
+      "tts_est_inr": 0.474,
+      "tts_sha256": "33c2180784ca6e97d18652823a0b063196f02f2f9eb8c559e7006ab8af79f670",
+      "wav_saved": "cp41p_bulbul_kn.wav"
+    }
+  },
+  "final_caps": {
+    "calls_used": {
+      "prism": 4,
+      "sarvam_105b": 4,
+      "saaras": 1,
+      "bulbul": 1,
+      "doc_ai": 1
+    },
+    "calls_remaining": {
+      "prism": 0,
+      "sarvam_105b": 0,
+      "saaras": 0,
+      "bulbul": 0,
+      "doc_ai": 0
+    },
+    "global_est_inr_reserved": 2.124
+  },
+  "console_errors": [],
+  "finished_utc": "2026-12-28T19:53:51.293Z",
+  "before_balance_redaction": "REDACTED_FOR_PUBLIC_RELEASE"
+}

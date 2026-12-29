@@ -82,10 +82,10 @@ def test_15s_manifest_rejects_falsely_resolved_allowance_or_payment_flags() -> N
 
 
 def test_15s_mocked_pipeline_runs_all_6_rest_steps_offline(tmp_path: Path, monkeypatch) -> None:
-    man = build_15s_manifest(fresh_balance_2dp="500.00")
     fake_media = _synthetic_mp4_bytes()
-    monkeypatch.setattr(live_dubbing_15s.approval, "digest", lambda b: SOURCE_SHA256_15S)
+    monkeypatch.setattr(live_dubbing_15s, "SOURCE_SHA256_15S", live_dubbing_15s.approval.digest(fake_media))
     monkeypatch.setattr(live_dubbing_15s, "SOURCE_BYTES_15S", len(fake_media))
+    man = build_15s_manifest(fresh_balance_2dp="500.00")
 
     tamil_srt = (
         "1\n00:00:00,000 --> 00:00:15,000\n"

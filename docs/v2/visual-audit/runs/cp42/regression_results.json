@@ -1,0 +1,32 @@
+{
+  "base_url": "http://127.0.0.1:8790",
+  "captured_count": 2,
+  "console_errors": [],
+  "external_requests": [],
+  "results": [
+    {
+      "frame": "Playground",
+      "node_id": "3:50",
+      "reference_png": "Playground.png",
+      "reference_exists": true,
+      "captured_fold": "app_playground_fold.png",
+      "captured_full": "app_playground_fold.png",
+      "route": "/playground",
+      "theme": "light",
+      "functional_status": "PASS",
+      "visual_status": "DEVIATIONS_PENDING"
+    },
+    {
+      "frame": "Voice",
+      "node_id": "3:70",
+      "reference_png": "Voice.png",
+      "reference_exists": true,
+      "captured_fold": "app_voice_fold.png",
+      "captured_full": "app_voice_fold.png",
+      "route": "/voice",
+      "theme": "light",
+      "functional_status": "PASS",
+      "visual_status": "DEVIATIONS_PENDING"
+    }
+  ]
+}

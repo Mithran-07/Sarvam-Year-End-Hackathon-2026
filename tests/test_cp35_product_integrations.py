@@ -45,7 +45,12 @@ EXPECTED_VOICE_WORKER_DIGEST = (
 @pytest.mark.parametrize("locale", ["ta-IN", "kn-IN", "en-IN"])
 @pytest.mark.parametrize("scenario", ["ambiguous_clarification", "unsafe_transfer_refusal"])
 def test_voice_bridge_preserves_locale_and_safety(locale: str, scenario: str) -> None:
-    res = run_voice_clarification_session(language_code=locale, scenario_key=scenario)
+    choice = (
+        "acknowledge_refusal" if scenario == "unsafe_transfer_refusal"
+        else "set_alarm" if locale == "kn-IN" else "reminder_only"
+    )
+    res = run_voice_clarification_session(language_code=locale, scenario_key=scenario, choice_key=choice)
+    assert res.selected_choice_key == choice
     assert res.locale == locale
     assert res.language_consistent is True
     assert res.closing_verified is True
@@ -189,8 +194,10 @@ def test_cp35_holds_worker_digests_and_redaction() -> None:
 
     assert prism_request.worker_digest() == EXPECTED_PRISM_WORKER_DIGEST
     assert voice_worker_digest() == EXPECTED_VOICE_WORKER_DIGEST
+    # CP35-R changed the worker and its terminology checker. The historical
+    # execution digest remains in the CP35 closure package, never a new pin.
     assert live_dubbing_15s.worker_digest_15s() == (
-        "c49ceb48b13f4e3dbf7e833a688458f3ed520c58675e452d4ab0df5ee4dc756d"
+        "acf79bbf51e21e4b28eb85b02e9b2446a02b9742ed37464a4a2fd2716faabdcf"
     )
     assert content_studio_runner.worker_digest() == (
         "0e9efcddf278291f31ffd745a2d317542bc51fa777065ad8fc4d026f5634971d"

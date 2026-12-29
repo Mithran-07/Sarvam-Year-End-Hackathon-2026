@@ -139,16 +139,16 @@ Both `p2-saaras-kn` and `p2-dictate-or` are currently **`BLOCKED_PENDING_OWNER_S
 
 | Target Job | API Locale | Output Path | Native-Script Sentence |
 | :--- | :--- | :--- | :--- |
-| `p2-saaras-kn` (`saaras:v4`) | **`kn-IN`** | `results/fixtures/owner_speech_kn_in.wav` | `ನಾಳೆ ಬೆಳಿಗ್ಗೆ ಏಳು ಗಂಟೆಗೆ ಅಲಾರಂ ಇಡು` |
-| `p2-dictate-or` (`dictate-v1-2026-11-05`) | **`or-IN`** *(NOT `od-IN`)* | `results/fixtures/owner_speech_or_in.wav` | `ସମୀକ୍ଷକ ଟିପ୍ପଣୀ: ଏହା ଆଲାର୍ମ ଅନୁରୋଧ, ନିଶ୍ଚିତକରଣ ଆବଶ୍ୟକ।` |
-| `p3-dictate-bn` *(optional Phase 3)* | **`bn-IN`** *(MASSIVE uses `bn-BD`)* | `results/fixtures/owner_speech_bn_in.wav` | `পর্যালোচকের নোট: এটি অ্যালার্ম অনুরোধ, নিশ্চিতকরণ প্রয়োজন।` |
+| `p2-saaras-kn` (`saaras:v4`) | **`kn-IN`** | `<private-audio-fixture>` | `ನಾಳೆ ಬೆಳಿಗ್ಗೆ ಏಳು ಗಂಟೆಗೆ ಅಲಾರಂ ಇಡು` |
+| `p2-dictate-or` (`dictate-v1-2026-11-05`) | **`or-IN`** *(NOT `od-IN`)* | `<private-audio-fixture>` | `ସମୀକ୍ଷକ ଟିପ୍ପଣୀ: ଏହା ଆଲାର୍ମ ଅନୁରୋଧ, ନିଶ୍ଚିତକରଣ ଆବଶ୍ୟକ।` |
+| `p3-dictate-bn` *(optional Phase 3)* | **`bn-IN`** *(MASSIVE uses `bn-BD`)* | `<private-audio-fixture>` | `পর্যালোচকের নোট: এটি অ্যালার্ম অনুরোধ, নিশ্চিতকরণ প্রয়োজন।` |
 
 ### Convert, Check & Fingerprint
 
 ```bash
-ffmpeg -i input_kn.m4a -t 10 -ac 1 -ar 16000 -c:a pcm_s16le results/fixtures/owner_speech_kn_in.wav
-ffmpeg -i input_or.m4a -t 10 -ac 1 -ar 16000 -c:a pcm_s16le results/fixtures/owner_speech_or_in.wav
-ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,sample_rate,channels -of default=noprint_wrappers=1 results/fixtures/owner_speech_kn_in.wav results/fixtures/owner_speech_or_in.wav
+ffmpeg -i input_kn.m4a -t 10 -ac 1 -ar 16000 -c:a pcm_s16le <private-audio-fixture>
+ffmpeg -i input_or.m4a -t 10 -ac 1 -ar 16000 -c:a pcm_s16le <private-audio-fixture>
+ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,sample_rate,channels -of default=noprint_wrappers=1 <private-audio-fixture> <private-audio-fixture>
 shasum -a 256 results/fixtures/owner_speech_*.wav
 ```
 
@@ -160,13 +160,13 @@ shasum -a 256 results/fixtures/owner_speech_*.wav
 # Saaras v4 Kannada (1 HTTP, 0 retries, ~₹0.082 excl. GST est.)
 PYTHONPATH=src /opt/anaconda3/bin/python3 src/exploratory_smoke.py \
   --phase phase2-6products --single-job-id p2-saaras-kn \
-  --audio-kn results/fixtures/owner_speech_kn_in.wav \
+  --audio-kn <private-audio-fixture> \
   --balance-before "<B.BB>" --confirm-2dp-balance --ack-detection-only-budget --expected-no-concurrent-activity --allow-live
 
 # Dictate Odia (1 HTTP, 0 retries, or-IN, ~₹0.083 excl. GST est.)
 PYTHONPATH=src /opt/anaconda3/bin/python3 src/exploratory_smoke.py \
   --phase phase2-6products --single-job-id p2-dictate-or \
-  --audio-or results/fixtures/owner_speech_or_in.wav \
+  --audio-or <private-audio-fixture> \
   --balance-before "<C.CC>" --confirm-2dp-balance --ack-detection-only-budget --expected-no-concurrent-activity --allow-live
 ```
 

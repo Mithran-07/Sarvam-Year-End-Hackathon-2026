@@ -1,0 +1,37 @@
+# Exclude VCS, local caches, secrets, private artifacts, video production, and tests
+.git
+.gitignore
+.env
+.env.*
+*.key
+*.pem
+*.jsonl
+*.lock
+*.zip
+
+node_modules
+frontend/node_modules
+frontend/dist
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.venv
+venv
+*.egg-info
+
+docs
+tests
+specs
+results
+assets
+.streamlit
+.agents
+Viveka AI Film
+NEW SARVAM
+*.md
+!THIRD_PARTY_NOTICES.md
+streamlit_app.py
+private_prism_app.py
+scripts/launch_owner_live.sh
+scripts/cp42_verify_journeys.mjs
+scripts/visual_regression_v2.mjs

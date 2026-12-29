@@ -288,6 +288,13 @@ REASON_CODE_EXPLANATIONS: dict[str, str] = {
 }
 
 
+class WorkbenchUnavailable(ValueError):
+    """No matching offline evidence. Do not create a record or decision."""
+
+    def __init__(self) -> None:
+        super().__init__("UNAVAILABLE: no matching offline fixture for this input.")
+
+
 class UserConfirmationRequiredError(ValueError):
     """Raised when unconfirmed speech/document input attempts to route to Prism/decide()."""
 
@@ -586,6 +593,9 @@ def get_sidechannel_translation(
         "mutates_evaluation": False,
         "note": "",
     }
+    if lang_spec.tier == "unsupported":
+        base["note"] = "No translation fixture for this locale."
+        return base
     if language_code == "en-US":
         base["note"] = "Already in English."
         return base
@@ -854,8 +864,23 @@ def run_workbench(
     fixture_id: str | None = None,
     now_utc: str = DEFAULT_NOW_UTC,
 ) -> WorkbenchResult:
-    """Execute one complete offline workbench pass across Workflows A–E."""
+    """Execute a matched offline fixture, or raise WorkbenchUnavailable before scoring."""
     lang_spec = resolve_language(language_code)
+    if (
+        lang_spec.tier == "unsupported"
+        or (text_input and not text_input.strip())
+        or uploaded_audio_bytes is not None
+        or (
+            uploaded_doc_bytes is not None
+            and (
+                input_pathway not in ("document_fixture", "document_injection_fixture")
+                or not (uploaded_doc_filename or "").lower().endswith((".txt", ".md"))
+                or not text_input.strip()
+                or uploaded_doc_bytes != text_input.encode("utf-8")
+            )
+        )
+    ):
+        raise WorkbenchUnavailable()
     bundle, contract, manifest = build_default_artifact_bundle(
         taxonomy_id=taxonomy_id, now_utc=now_utc
     )
@@ -868,6 +893,8 @@ def run_workbench(
             (fx for fx in get_curated_fixture_examples(language_code) if fx.fixture_id == fixture_id),
             None,
         )
+        if requested_fx is None:
+            raise WorkbenchUnavailable()
     base_text = text_input.strip() or (
         requested_fx.utterance if requested_fx is not None else pair["source_text"]
     )
@@ -913,15 +940,17 @@ def run_workbench(
                 "Document AI Parse ran in OFFLINE FIXTURE mode (user-confirmed untrusted extract)."
             )
 
+    # Match the original input before translation or cached replay. An explicit
+    # fixture ID cannot authorize an unrelated text, transcript or extract.
+    selected_fx = match_curated_fixture_example(language_code, effective_text)
+    if selected_fx is None or (requested_fx is not None and selected_fx != requested_fx):
+        raise WorkbenchUnavailable()
     is_translated = False
     pre_translate_text = effective_text
     if enable_translate and lang_spec.tier != "unsupported":
         src_code = sarvam_locale_for(language_code, "translate")
         if src_code != "en-IN":
-            pre_matched = match_curated_fixture_example(language_code, pre_translate_text)
-            if pre_matched is None and requested_fx is not None and not text_input.strip():
-                pre_matched = requested_fx
-            if pre_matched is not None and pre_matched.english_translation:
+            if selected_fx.english_translation:
                 t_req = TranslationRequest(
                     text=effective_text[:950],
                     source_language_code=src_code,
@@ -929,14 +958,14 @@ def run_workbench(
                     model="mayura:v1",
                 )
                 translation_res = parse_translate_response(
-                    fixture_translate_response(pre_matched.english_translation, src_code),
+                    fixture_translate_response(selected_fx.english_translation, src_code),
                     request=t_req,
                     latency_s=0.0,
                 )
                 effective_text = translation_res.translated_text
                 is_translated = True
                 notes.append(
-                    f"Mayura Translate ran in isolated TRANSLATED_ROBUSTNESS_PATH for {pre_matched.fixture_id}; "
+                    f"Mayura Translate ran in isolated TRANSLATED_ROBUSTNESS_PATH for {selected_fx.fixture_id}; "
                     "native ACCEPT blocked."
                 )
             else:
@@ -949,30 +978,15 @@ def run_workbench(
                 "Input is already en-IN; translation skipped (native-language path preserved)."
             )
 
-    def _resolve_offline_fixture_selection() -> tuple[CuratedFixtureExample, str, str, str]:
-        if is_translated and translation_res is not None:
-            matched = match_curated_fixture_example(language_code, pre_translate_text)
-        else:
-            matched = match_curated_fixture_example(language_code, effective_text)
-        if matched is None and input_pathway in ("document_fixture", "document_injection_fixture") and text_input.strip() == "":
-            matched = get_curated_fixture_examples(language_code)[0]
-        if matched is not None:
-            return matched, "MATCHED_CURATED_FIXTURE", matched.fixture_id, matched.label
-        default_fx = get_curated_fixture_examples(language_code)[0]
-        notes.append(
-            "Public Fixture-Only Demo: custom text was NOT scored by Sarvam Prism "
-            "(live inference disabled). Probabilities shown belong to the default "
-            "curated fixture, not an independent evaluation of your input."
-        )
-        return default_fx, "UNMATCHED_CUSTOM_TEXT_FALLBACK", default_fx.fixture_id, default_fx.label
-
     mode_label = "OFFLINE_FIXTURE_MODE"
     fixture_match_status = "MATCHED_CURATED_FIXTURE"
-    fixture_id: str | None = None
-    fixture_label: str | None = None
+    fixture_id = selected_fx.fixture_id
+    fixture_label = selected_fx.label
     record: ProbabilityRecord
     if (
         use_cached_day1_live
+        and input_pathway == "text"
+        and selected_fx == get_curated_fixture_examples(language_code)[0]
         and language_code == "kn-IN"
         and taxonomy_id == TAXONOMY_ID_SCENARIOS_18
         and not is_translated
@@ -1013,7 +1027,6 @@ def run_workbench(
                 "Loaded sanitized Day 1 live Kannada Prism output (n=1 qualitative check; NOT benchmark certified)."
             )
         else:
-            selected_fx, fixture_match_status, fixture_id, fixture_label = _resolve_offline_fixture_selection()
             record = _build_fixture_record(
                 language=language_code,
                 taxonomy_id=taxonomy_id,
@@ -1027,7 +1040,6 @@ def run_workbench(
             )
             notes.append("Local Day 1 live cache file not found; fell back cleanly to offline fixture.")
     else:
-        selected_fx, fixture_match_status, fixture_id, fixture_label = _resolve_offline_fixture_selection()
         record = _build_fixture_record(
             language=language_code,
             taxonomy_id=taxonomy_id,

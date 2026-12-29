@@ -12,7 +12,7 @@
 - **Private quarantined original screenshots (gitignored, `0600`):** `results/private_cp33l/`
   - `cp33lb_voice_agent_v3_draft_canvas.png` (`357f17c9...b32d`)
   - `cp33lc_content_studio_dubbing_export_failed.png` (`3d4dea03...d69` — contains owner likeness)
-- **Private CP33-L-A execution state (never commit/share):** `~/.conformaindic-cp33l/` (`prism-result.json`, `prism.approval.json`, `prism.bindings.json`, `prism.completed`, `prism/cp32-attempts.jsonl`, `provider.key`)
+- **Private CP33-L-A execution state (never commit/share):** `<private-state-dir>/` (`prism-result.json`, `prism.approval.json`, `prism.bindings.json`, `prism.completed`, `prism/cp32-attempts.jsonl`, `provider.key`)
 - **Preserved pre-existing Desktop ZIPs:** `CP33-Combined-Candidate`, `CP33-P-Final-Polish`, `CP33-L-Offline-Preparation`, `CP33-L-A-Prism`, `CP33-L-B-Voice-Agents`, `CP33-L-C-Content-Studio` (all untouched).
 
 ---

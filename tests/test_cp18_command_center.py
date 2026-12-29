@@ -408,7 +408,7 @@ def test_workbench_speech_document_translate_gates_and_odia_split():
     at.checkbox(key="wf_b_confirm_kn-IN").check().run()
     assert not at.exception
     speech_text = _collect_apptest_text(at)
-    assert "Bulbul v4 Flash Spoken Explanation (Offline WAV Fixture)" in speech_text
+    assert "Bulbul v4 Flash · Offline sample tone (no speech)" in speech_text
     assert "Not available (uncalibrated)" in speech_text
     assert len(at.get("audio")) >= 1 or len(at.get("altair_chart")) >= 1 or "can_execute_external_action=False" in speech_text
 

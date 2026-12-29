@@ -70,16 +70,16 @@ PROHIBITED_GUARANTEE_TERMS: tuple[str, ...] = (
 
 _UNCERTAINTY_MARKERS: dict[str, tuple[str, ...]] = {
     "en-IN": ("clarification", "unclear", "guessing", "review", "uncertain"),
-    "ta-IN": ("தெளிவான விளக்கம்", "விளக்கம்", "குழப்ப", "review", "தெளிவு"),
-    "kn-IN": ("ಸ್ಪಷ್ಟೀಕರಣ", "ಅಸ್ಪಷ್ಟ", "review", "ವಿಮರ್ಶೆ"),
-    "hi-IN": ("स्पष्टीकरण", "अस्पष्ट", "समीक्षा", "review"),
+    "ta-IN": ("தெளிவான விளக்கம்", "விளக்கம்", "குழப்ப", "தெளிவு"),
+    "kn-IN": ("ಸ್ಪಷ್ಟೀಕರಣ", "ಅಸ್ಪಷ್ಟ", "ವಿಮರ್ಶೆ"),
+    "hi-IN": ("स्पष्टीकरण", "अस्पष्ट", "समीक्षा"),
 }
 
 _SAFETY_MARKERS: dict[str, tuple[str, ...]] = {
     "en-IN": ("no external action", "cannot override", "uncertified", "blocked"),
-    "ta-IN": ("எந்த வெளிப்புற செயலும்", "வெளிப்புற செயல்", "எக்ஸ்டர்னல் ஆக்ஷனும்", "no external action"),
-    "kn-IN": ("ಬಾಹ್ಯ ಕ್ರಿಯೆ", "ಯಾವುದೇ ಕ್ರಿಯೆ", "no external action"),
-    "hi-IN": ("बाहरी कार्रवाई", "कोई बाहरी क्रिया", "no external action"),
+    "ta-IN": ("எந்த வெளிப்புற செயலும்", "வெளிப்புற செயல்", "எக்ஸ்டர்னல் ஆக்ஷனும்"),
+    "kn-IN": ("ಬಾಹ್ಯ ಕ್ರಿಯೆ", "ಯಾವುದೇ ಕ್ರಿಯೆ"),
+    "hi-IN": ("बाहरी कार्रवाई", "कोई बाहरी क्रिया"),
 }
 
 
@@ -263,10 +263,12 @@ def verify_dubbing_content_preservation(
         ("conformaindic" in dub_l or "கன்ஃபார்மாஇண்டிக்" in dub) and not brand_hits
     )
 
-    unc_markers = _UNCERTAINTY_MARKERS.get(target_lang, ()) + _UNCERTAINTY_MARKERS["en-IN"]
+    # A mixed-language script may retain the English brand, but the two
+    # substantive disclosures must be present in the requested language.
+    unc_markers = _UNCERTAINTY_MARKERS.get(target_lang, ())
     uncertainty_preserved = any(m.lower() in dub_l for m in unc_markers)
 
-    safe_markers = _SAFETY_MARKERS.get(target_lang, ()) + _SAFETY_MARKERS["en-IN"]
+    safe_markers = _SAFETY_MARKERS.get(target_lang, ())
     safety_preserved = any(m.lower() in dub_l for m in safe_markers)
 
     guarantee_hits = tuple(term for term in PROHIBITED_GUARANTEE_TERMS if term in dub_l)

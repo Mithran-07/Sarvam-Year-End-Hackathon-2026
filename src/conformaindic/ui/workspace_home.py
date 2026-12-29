@@ -17,6 +17,7 @@ import streamlit as st
 import conformaindic.app_service as app_service
 from conformaindic.app_service import (
     WorkbenchResult,
+    WorkbenchUnavailable,
     prepare_dictation_review_note,
     prepare_document_intake,
     prepare_speech_intake,
@@ -96,6 +97,9 @@ def _reset_optional_tool_state() -> None:
 
 def _render_runtime_error_card(title: str, message: str, *, key_prefix: str = "cp30_runtime_err") -> None:
     """Render a fail-closed, non-crashing recovery card with zero raw tracebacks."""
+    reset_active_request(clear_composer=True, navigate_home=False)
+    st.session_state["cp30_ui_state"] = "ERROR"
+    st.session_state["cp30_error_message"] = title
     render_ai_orb("error", label="Needs attention", compact=True)
     with st.container(border=True):
         st.markdown(f'<div class="ci-cp30-section-title">{_esc(title)}</div>', unsafe_allow_html=True)
@@ -269,6 +273,7 @@ def _cb_submit_composer(taxonomy_id: str) -> None:
     st.session_state["cp30_clarification_reprompt_note"] = ""
 
     if not raw:
+        reset_active_request(clear_composer=False, navigate_home=False)
         st.session_state["cp30_error_message"] = (
             "Please enter a request first. Click 'Try an example request' below to run "
             "a supported sample, or 'Back to Home' to type your own."
@@ -277,6 +282,7 @@ def _cb_submit_composer(taxonomy_id: str) -> None:
         return
     matched = match_curated_fixture_example(lang, raw)
     if matched is None:
+        reset_active_request(clear_composer=False, navigate_home=False)
         st.session_state["cp30_unavailable_text"] = raw
         st.session_state["cp30_ui_state"] = "UNAVAILABLE"
         return
@@ -968,7 +974,7 @@ def _render_result_view(
             False,
         )
         audio_checked = st.checkbox(
-            "Load sample audio explanation (cached offline Bulbul fixture — not live TTS)",
+            "Play sample tone (offline Bulbul fixture, no speech)",
             key="cp30_enable_audio",
             on_change=_sync_shadow_key,
             args=("cp30_enable_audio", "cp30_opt_audio_enabled"),
@@ -977,7 +983,7 @@ def _render_result_view(
         if wb.speech is not None:
             speech_model = getattr(wb.speech, "model", "bulbul:v4-flash")
             st.caption(
-                f"Offline synthetic audio fixture ({speech_model}, {wb.speech.language_code}; "
+                f"Offline synthetic audio fixture · 0.25 s tone ({speech_model}, {wb.speech.language_code}; "
                 "non-publication rule applies)."
             )
             st.audio(wb.speech.audio_bytes, format="audio/wav")
@@ -1191,6 +1197,11 @@ def render_primary_flow(taxonomy_id: str) -> None:
         reset_active_request(clear_composer=True, navigate_home=False)
     st.session_state["cp30_last_taxonomy"] = taxonomy_id
 
+    if lang_code not in LANGUAGE_CODES:
+        reset_active_request(clear_composer=True, navigate_home=False)
+        st.session_state["cp30_ui_state"] = "UNAVAILABLE"
+        st.warning("UNAVAILABLE · This language has no offline routing evidence. Choose a supported language in Advanced.")
+        return
     _render_compact_header(lang_code)
 
     state = str(st.session_state.get("cp30_ui_state", "HOME"))
@@ -1212,6 +1223,13 @@ def render_primary_flow(taxonomy_id: str) -> None:
         try:
             wb, matched = _evaluate_active(lang_code, taxonomy_id)
             outcome_kind = classify_workbench_outcome(wb, matched)
+        except WorkbenchUnavailable:
+            raw = st.session_state.get("cp30_active_text") or st.session_state.get("cp30_active_fixture_doc_text")
+            reset_active_request(clear_composer=False, navigate_home=False)
+            st.session_state["cp30_unavailable_text"] = raw or ""
+            st.session_state["cp30_ui_state"] = "UNAVAILABLE"
+            _render_unavailable_view(lang_code)
+            return
         except Exception:
             _render_runtime_error_card(
                 "Unable to evaluate this request safely.",

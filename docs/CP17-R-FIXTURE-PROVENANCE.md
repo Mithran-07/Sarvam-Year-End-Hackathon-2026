@@ -57,9 +57,9 @@ For technical smoke verification only (`FORBIDDEN_SMOKE_ONLY`), the project owne
 
 | Fixture ID | Target API & Model | API Locale Code | Expected Filename | Native-Script Sentence to Read | English Gloss |
 |---|---|---|---|---|---|
-| `owner-speech-kn-saaras` | Saaras v4 (`POST /speech-to-text`) | **`kn-IN`** | `results/fixtures/owner_speech_kn_in.wav` | `ನಾಳೆ ಬೆಳಿಗ್ಗೆ ಏಳು ಗಂಟೆಗೆ ಅಲಾರಂ ಇಡು` | "Set an alarm for 7 AM tomorrow morning." |
-| `owner-speech-or-dictate` | Dictate (`POST /v2/dictate`) | **`or-IN`** *(NOT `od-IN`)* | `results/fixtures/owner_speech_or_in.wav` | `ସମୀକ୍ଷକ ଟିପ୍ପଣୀ: ଏହା ଆଲାର୍ମ ଅନୁରୋଧ, ନିଶ୍ଚିତକରଣ ଆବଶ୍ୟକ।` | "Reviewer note: this is an alarm request; confirmation is required." |
-| `owner-speech-bn-dictate` | Dictate (`POST /v2/dictate`, opt. Phase 3) | **`bn-IN`** *(MASSIVE uses `bn-BD`)* | `results/fixtures/owner_speech_bn_in.wav` | `পর্যালোচকের নোট: এটি অ্যালার্ম অনুরোধ, নিশ্চিতকরণ প্রয়োজন।` | "Reviewer note: this is an alarm request; confirmation is required." |
+| `owner-speech-kn-saaras` | Saaras v4 (`POST /speech-to-text`) | **`kn-IN`** | `<private-audio-fixture>` | `ನಾಳೆ ಬೆಳಿಗ್ಗೆ ಏಳು ಗಂಟೆಗೆ ಅಲಾರಂ ಇಡು` | "Set an alarm for 7 AM tomorrow morning." |
+| `owner-speech-or-dictate` | Dictate (`POST /v2/dictate`) | **`or-IN`** *(NOT `od-IN`)* | `<private-audio-fixture>` | `ସମୀକ୍ଷକ ଟିପ୍ପଣୀ: ଏହା ଆଲାର୍ମ ଅନୁରୋଧ, ନିଶ୍ଚିତକରଣ ଆବଶ୍ୟକ।` | "Reviewer note: this is an alarm request; confirmation is required." |
+| `owner-speech-bn-dictate` | Dictate (`POST /v2/dictate`, opt. Phase 3) | **`bn-IN`** *(MASSIVE uses `bn-BD`)* | `<private-audio-fixture>` | `পর্যালোচকের নোট: এটি অ্যালার্ম অনুরোধ, নিশ্চিতকরণ প্রয়োজন।` | "Reviewer note: this is an alarm request; confirmation is required." |
 
 *(Optional alternate shorter Odia utterance: `କାଲି ସକାଳ ସାତଟାରେ ଆଲାର୍ମ ଲଗାଅ`. Optional alternate shorter Bengali utterance: `কাল সকালে সাতটায় অ্যালার্ম সেট করো`.)*
 
@@ -74,7 +74,7 @@ ffmpeg -i input_recording.m4a \
   -ac 1 \
   -ar 16000 \
   -c:a pcm_s16le \
-  results/fixtures/owner_speech_kn_in.wav
+  <private-audio-fixture>
 
 # Repeat for Odia (or-IN) and Bengali (bn-IN), then compute SHA-256 & byte size:
 shasum -a 256 results/fixtures/owner_speech_*.wav
@@ -87,7 +87,7 @@ Verify duration (`≤ 10.0s`) and non-silence before running any authorized live
 ffprobe -v error -show_entries format=duration,size \
   -show_entries stream=codec_name,sample_rate,channels \
   -of default=noprint_wrappers=1 \
-  results/fixtures/owner_speech_kn_in.wav
+  <private-audio-fixture>
 ```
 
 ---

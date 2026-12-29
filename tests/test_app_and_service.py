@@ -11,6 +11,7 @@ from conformaindic.app_service import (
     build_default_manifest_receipt,
     run_synthetic_evaluation_dashboard,
     run_tamper_verification_scenarios,
+    WorkbenchUnavailable,
     run_workbench,
 )
 from conformaindic.data.taxonomy import TAXONOMY_ID_INTENTS_60
@@ -50,10 +51,9 @@ def test_workbench_text_voice_doc_and_language_tiers():
     assert wb_od.reviewer_dictation_note is not None
     assert wb_od.reviewer_dictation_note.dictation.language_code == "or-IN"
 
-    wb_fr = run_workbench(input_pathway="text", language_code="fr-FR")
-    assert wb_fr.language_tier == "unsupported"
-    assert "UNSUPPORTED_LANGUAGE" in wb_fr.decision.reason_codes
-    assert wb_fr.decision.is_certified_accept is False
+    # Unsupported locales must stop before a probability record is created.
+    with pytest.raises(WorkbenchUnavailable, match="UNAVAILABLE"):
+        run_workbench(input_pathway="text", language_code="fr-FR")
 
 
 def test_token_factory_not_activatable_via_app_service_and_receipt_routing_only():

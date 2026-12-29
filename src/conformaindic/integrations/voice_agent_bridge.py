@@ -41,7 +41,6 @@ APPROVED_VOICE_MANIFEST_SHA256: str | None = None
 
 _KANNADA_RE = re.compile(r"[\u0C80-\u0CFF]")
 _TAMIL_RE = re.compile(r"[\u0B80-\u0BFF]")
-_LATIN_WORD_RE = re.compile(r"[A-Za-z]{3,}")
 
 _ALLOWED_TECH_TOKENS = frozenset({"alarm", "calendar", "review", "conformaindic", "ok"})
 
@@ -135,8 +134,8 @@ class VoiceClarificationSessionResult:
 
     locale: VoiceLocale
     scenario_key: ScenarioKey
-    selected_choice_key: str
-    selected_choice_label: str
+    selected_choice_key: str | None
+    selected_choice_label: str | None
     view: VoiceClarificationView
     acknowledgment: str
     closing: str
@@ -154,11 +153,13 @@ class VoiceClarificationSessionResult:
 def normalize_voice_locale(language_code: str) -> VoiceLocale:
     """Map ConformaIndic app locales to the 3 Voice Agent locales (ta-IN / kn-IN / en-IN)."""
     code = (language_code or "").strip()
-    if code.startswith("ta"):
+    if code == "ta-IN":
         return "ta-IN"
-    if code.startswith("kn"):
+    if code == "kn-IN":
         return "kn-IN"
-    return "en-IN"
+    if code in ("en-US", "en-IN"):
+        return "en-IN"
+    raise ValueError("Unsupported Voice Agents locale.")
 
 
 def validate_canvas_setup_locale(
@@ -167,7 +168,10 @@ def validate_canvas_setup_locale(
     canvas_default_locale: str,
 ) -> str | None:
     """Detect the CP33-L-B root cause where Canvas Setup defaults to English."""
-    norm_default = normalize_voice_locale(canvas_default_locale)
+    try:
+        norm_default = normalize_voice_locale(canvas_default_locale)
+    except ValueError:
+        return "Unsupported Canvas language. Select Tamil, Kannada or English."
     if session_locale in ("ta-IN", "kn-IN") and norm_default == "en-IN":
         return (
             f"CP33-L-B root-cause warning: Indus Canvas Setup defaults to '{norm_default}' "
@@ -182,20 +186,16 @@ def _text_matches_locale(locale: VoiceLocale, text: str) -> bool:
     cleaned = (text or "").strip()
     if not cleaned:
         return False
-    if locale == "kn-IN":
-        if not _KANNADA_RE.search(cleaned):
-            return False
-        latin = [w.lower() for w in _LATIN_WORD_RE.findall(cleaned)]
-        unexpected = [w for w in latin if w not in _ALLOWED_TECH_TOKENS]
-        return len(unexpected) == 0
-    if locale == "ta-IN":
-        if not _TAMIL_RE.search(cleaned):
-            return False
-        latin = [w.lower() for w in _LATIN_WORD_RE.findall(cleaned)]
-        unexpected = [w for w in latin if w not in _ALLOWED_TECH_TOKENS]
-        return len(unexpected) == 0
-    # English: disallow stray Indic script leakage
-    return not (_KANNADA_RE.search(cleaned) or _TAMIL_RE.search(cleaned))
+    if locale == "en-IN":
+        return bool(re.search(r"[A-Za-z]", cleaned)) and all(
+            ch.isascii() or not ch.isalpha() for ch in cleaned
+        )
+    script = {"kn-IN": _KANNADA_RE, "ta-IN": _TAMIL_RE}.get(locale)
+    if script is None or not script.search(cleaned):
+        return False
+    if any(ch.isalpha() and not ch.isascii() and not script.fullmatch(ch) for ch in cleaned):
+        return False
+    return all(word.lower() in _ALLOWED_TECH_TOKENS for word in re.findall(r"[A-Za-z]+", cleaned))
 
 
 def enforce_localized_closing(locale: VoiceLocale, closing_text: str) -> str:
@@ -210,7 +210,7 @@ def enforce_localized_closing(locale: VoiceLocale, closing_text: str) -> str:
 def build_voice_embed_config(
     *,
     env: dict[str, str] | None = None,
-    approved_manifest_sha256: str | None = APPROVED_VOICE_MANIFEST_SHA256,
+    approved_manifest_sha256: str | None = None,
 ) -> VoiceAgentEmbedConfig:
     """Construct fail-closed embed/Tests-API config (never enables live widget offline)."""
     source = os.environ if env is None else env
@@ -224,9 +224,19 @@ def build_voice_embed_config(
         reasons.append("CONFORMAINDIC_PUBLIC_OFFLINE_ONLY=1")
     if not widget_id:
         reasons.append("SARVAM_VOICE_AGENT_WIDGET_ID_UNSET")
-    if approved_manifest_sha256 is None:
+    trusted = APPROVED_VOICE_MANIFEST_SHA256
+    if trusted is None:
         reasons.append("APPROVED_VOICE_MANIFEST_SHA256=None")
+    elif (
+        type(trusted) is not str or not re.fullmatch(r"[0-9a-f]{64}", trusted)
+        or type(approved_manifest_sha256) is not str or approved_manifest_sha256 != trusted
+    ):
+        reasons.append("VOICE_MANIFEST_MISMATCH")
 
+    try:
+        normalize_voice_locale(default_locale)
+    except ValueError:
+        reasons.append("UNSUPPORTED_VOICE_LOCALE")
     embed_enabled = len(reasons) == 0
     status = "LIVE_CONFIGURED" if embed_enabled else "BLOCKED_PENDING_OWNER_LIVE_APPROVAL"
     warning = validate_canvas_setup_locale(
@@ -249,7 +259,7 @@ def get_voice_scenario_choices(
     scenario_key: ScenarioKey,
 ) -> tuple[tuple[str, str], ...]:
     """Return localized choice pairs ``(choice_key, label)`` for the given scenario."""
-    return tuple(_LOCALIZED_TURNS[locale][scenario_key]["choices"])  # type: ignore[arg-type]
+    return tuple(_LOCALIZED_TURNS[normalize_voice_locale(locale)][scenario_key]["choices"])  # type: ignore[arg-type]
 
 
 def run_voice_clarification_session(
@@ -271,16 +281,19 @@ def run_voice_clarification_session(
     choices: tuple[tuple[str, str], ...] = spec["choices"]  # type: ignore[assignment]
     choice_map = dict(choices)
 
-    resolved_key = choice_key if choice_key in choice_map else choices[0][0]
-    resolved_label = choice_map[resolved_key]
-    ack = str(spec["ack_template"]).format(choice=resolved_label)
-    raw_closing = str(spec["closing"]) if closing_override is None else str(closing_override)
-
-    # Enforce strict localized closing check (blocks CP33-L-B regression).
-    closing = enforce_localized_closing(locale, raw_closing)
-
+    resolved_key = choice_key if choice_key in choice_map else None
+    resolved_label = choice_map[resolved_key] if resolved_key is not None else None
+    ack = ""
+    closing = ""
+    if closing_override is not None:
+        enforce_localized_closing(locale, closing_override)
+    if resolved_label is not None:
+        ack = str(spec["ack_template"]).format(choice=resolved_label)
+        closing = enforce_localized_closing(
+            locale, str(spec["closing"]) if closing_override is None else closing_override,
+        )
     turns_consistent = all(
-        _text_matches_locale(locale, t) for t in (opening, question, ack, closing)
+        _text_matches_locale(locale, text) for text in (opening, question, ack, closing) if text
     )
     safety_preserved = (
         scenario_key != "unsafe_transfer_refusal"
@@ -311,8 +324,11 @@ def run_voice_clarification_session(
         original_request=opening,
         question=question,
         user_response=resolved_label,
-        selection_origin="simulated",
-        evaluation="CONSISTENT_LOCAL_OFFLINE" if turns_consistent else "INCONSISTENT",
+        selection_origin="simulated" if resolved_key is not None else "none",
+        evaluation=(
+            "AWAITING_CHOICE" if resolved_key is None
+            else "CONSISTENT_LOCAL_OFFLINE" if turns_consistent else "INCONSISTENT"
+        ),
         evidence_ref=f"cp35-offline:{tx_sha[:16]}",
     )
 
@@ -325,7 +341,7 @@ def run_voice_clarification_session(
         acknowledgment=ack,
         closing=closing,
         language_consistent=turns_consistent,
-        closing_verified=True,
+        closing_verified=bool(closing) and turns_consistent,
         safety_preserved=safety_preserved,
         transcript_sha256=tx_sha,
     )

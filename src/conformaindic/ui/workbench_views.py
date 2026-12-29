@@ -17,6 +17,7 @@ import streamlit as st
 from conformaindic.app_service import (
     UserConfirmationRequiredError,
     WorkbenchResult,
+    WorkbenchUnavailable,
     load_day1_live_kannada_record,
     prepare_dictation_review_note,
     prepare_document_intake,
@@ -136,7 +137,7 @@ def _render_language_badges(lang_code: str) -> None:
     elif spec.tier == "exploratory_application":
         badges.append(("EXPLORATORY — NEVER CERTIFIED", "amber"))
     else:
-        badges.append(("UNSUPPORTED — FORCED REVIEW", "danger"))
+        badges.append(("UNSUPPORTED — UNAVAILABLE", "danger"))
 
     if spec.code == "kn-IN":
         badges.append(("PRISM: 8×60-INTENT PILOT + 1×18-SCENARIO DAY-1", "mint"))
@@ -206,18 +207,7 @@ def _render_decision_card_contents(
         pill_variant="mint" if is_cached_live else "neutral",
     )
 
-    if wb.fixture_match_status == "UNMATCHED_CUSTOM_TEXT_FALLBACK":
-        render_notice_banner(
-            "Custom text not scored — Public Fixture-Only Demo",
-            (
-                "Live Sarvam Prism inference is disabled in this demo. "
-                "The probabilities displayed come from the default curated fixture "
-                f"({wb.fixture_id or 'default fixture'}), NOT an independent evaluation of your custom text."
-            ),
-            variant="amber",
-            show_dot=True,
-        )
-    elif wb.fixture_match_status == "MATCHED_CURATED_FIXTURE" and wb.fixture_id:
+    if wb.fixture_match_status == "MATCHED_CURATED_FIXTURE" and wb.fixture_id:
         label_suffix = f" ({wb.fixture_label})" if wb.fixture_label else ""
         st.caption(
             f"Precomputed public fixture · {wb.fixture_id}{label_suffix} · no live API call"
@@ -287,35 +277,19 @@ def _render_decision_card_contents(
             "Certified conformal quantile is not yet measured.",
         )
 
-    # Top-5 Figma horizontal probability bars (collapsed under warning expander on unmatched custom text)
+    # Top-5 probability bars for matched examples only.
     ranked_top5 = wb.record.ranked_options()[:5]
     bar_variant = (
         "amber"
         if wb.record.top_probability < 0.70 or outcome == DecisionOutcome.ABSTAIN
         else "teal"
     )
-    if wb.fixture_match_status == "UNMATCHED_CUSTOM_TEXT_FALLBACK":
-        with st.expander(
-            "Default fixture probability distribution (NOT a score of your custom text)",
-            expanded=False,
-        ):
-            st.warning(
-                "These bars show the default curated fixture distribution because live "
-                "scoring is disabled in offline mode."
-            )
-            render_probability_bars(
-                ranked_top5,
-                highlight_top=True,
-                bar_variant=bar_variant,
-                subtitle="Default fixture top-5 probabilities (NOT your custom input)",
-            )
-    else:
-        render_probability_bars(
-            ranked_top5,
-            highlight_top=True,
-            bar_variant=bar_variant,
-            subtitle="Top-5 candidate probabilities (raw gated Prism distribution)",
-        )
+    render_probability_bars(
+        ranked_top5,
+        highlight_top=True,
+        bar_variant=bar_variant,
+        subtitle="Top-5 candidate probabilities (raw gated Prism distribution)",
+    )
 
     # Plain-language explanation upfront
     with st.expander("Why did ConformaIndic route here?", expanded=True):
@@ -342,9 +316,9 @@ def _render_decision_card_contents(
             variant="neutral",
         )
 
-    # Optional Bulbul v4 Flash spoken explanation playback (offline WAV chime fixture)
+    # Optional Bulbul v4 Flash tone playback (offline WAV chime fixture)
     if wb.speech is not None:
-        _render_section_micro_label("Bulbul v4 Flash Spoken Explanation (Offline WAV Fixture)")
+        _render_section_micro_label("Bulbul v4 Flash · Offline sample tone (no speech)")
         st.audio(wb.speech.audio_bytes, format="audio/wav")
 
     # Cross-workspace navigation links
@@ -436,6 +410,13 @@ def _render_decision_card_contents(
             st.caption(f"• {note}")
 
 
+def _render_unavailable() -> None:
+    st.warning(
+        "UNAVAILABLE · Custom text not scored — Public Fixture-Only Demo. "
+        "Choose a supported example. No probabilities or decision are available for this input."
+    )
+
+
 def render_workflow_a(
     taxonomy_id: str,
     navigate_to: Callable[[str], None] | None = None,
@@ -520,18 +501,20 @@ def render_workflow_a(
                 key="wf_a_105b",
             )
             enable_bulbul = st.checkbox(
-                "Synthesize Bulbul v4 Flash audio (offline WAV fixture)",
+                "Play sample tone (Bulbul v4 Flash offline WAV fixture)",
                 value=False,
                 key="wf_a_bulbul",
             )
 
             has_text = bool(user_text.strip())
+            supported = resolve_language(lang_code).tier != "unsupported"
+            matched = supported and match_curated_fixture_example(lang_code, user_text) is not None
             _render_section_micro_label("Before execution")
             render_policy_row(
                 "Native input",
-                "Text is ready for offline Prism evaluation." if has_text else "Enter text or load a demo example.",
-                "Confirmed" if has_text else "Pending",
-                "mint" if has_text else "amber",
+                "Matched offline example." if matched else "Enter text or load a supported example.",
+                "Confirmed" if matched else "Pending",
+                "mint" if matched else "amber",
             )
             render_policy_row(
                 "External action",
@@ -543,6 +526,9 @@ def render_workflow_a(
 
     with right_col:
         with st.container(border=True):
+            if has_text and not matched:
+                _render_unavailable()
+                return
             if not user_text.strip():
                 _render_card_heading(
                     "Ready to analyze",
@@ -573,14 +559,11 @@ def render_workflow_a(
                         enable_105b_explanation=enable_105b,
                         enable_bulbul_audio=enable_bulbul,
                     )
-            except Exception as exc:
-                st.error(f"Workflow A backend error: {exc}")
-                render_notice_banner(
-                    "Workflow A validation error",
-                    str(exc),
-                    variant="danger",
-                    show_dot=True,
-                )
+            except WorkbenchUnavailable:
+                _render_unavailable()
+                return
+            except Exception:
+                st.error("Workflow A backend error. Offline evaluation failed. No result is available.")
                 return
 
             _render_decision_card_contents(
@@ -627,11 +610,8 @@ def render_workflow_b(
             audio_bytes = uploaded.getvalue() if uploaded is not None else None
             audio_name = uploaded.name if uploaded is not None else None
             if uploaded is not None:
-                st.warning(
-                    "Offline mode hashes uploaded audio bytes for provenance only and does NOT "
-                    "transcribe uploaded audio. The fixture transcript below is demonstration-only "
-                    "and NOT extracted from your file."
-                )
+                st.warning("UNAVAILABLE · Uploaded audio cannot be transcribed or scored offline. Remove it to use a sample.")
+                return
 
             try:
                 transcript_preview = prepare_speech_intake(
@@ -639,8 +619,8 @@ def render_workflow_b(
                     audio_bytes=audio_bytes,
                     filename=audio_name,
                 )
-            except Exception as exc:
-                st.error(f"Speech intake preview error: {exc}")
+            except Exception:
+                st.error("Speech intake preview error. Offline evaluation failed. No result is available.")
                 return
             edited_transcript = st.text_area(
                 "Review / edit transcript before confirming",
@@ -659,7 +639,7 @@ def render_workflow_b(
                 key=f"wf_b_confirm_{lang_code}",
             )
             enable_bulbul = st.checkbox(
-                "Play Bulbul v4 Flash spoken explanation from ApprovedSpeechScript (offline WAV fixture)",
+                "Play sample tone (Bulbul v4 Flash offline WAV fixture)",
                 value=True,
                 key="wf_b_bulbul",
             )
@@ -700,6 +680,9 @@ def render_workflow_b(
                 render_product_journey_stepper(active_stage="Confirm")
                 return
 
+            if not edited_transcript.strip():
+                _render_unavailable()
+                return
             try:
                 wb = run_workbench(
                     input_pathway="voice_fixture",
@@ -712,12 +695,14 @@ def render_workflow_b(
                     enable_105b_explanation=True,
                     enable_bulbul_audio=enable_bulbul,
                 )
-            except UserConfirmationRequiredError as exc:
-                render_notice_banner("Confirmation gate active", str(exc), variant="amber", show_dot=True)
+            except UserConfirmationRequiredError:
+                render_notice_banner("Confirmation gate active", "Confirm the input before routing.", variant="amber", show_dot=True)
                 return
-            except Exception as exc:
-                st.error(f"Workflow B error: {exc}")
-                render_notice_banner("Workflow B error", str(exc), variant="danger", show_dot=True)
+            except WorkbenchUnavailable:
+                _render_unavailable()
+                return
+            except Exception:
+                st.error("Workflow B error. Offline evaluation failed. No result is available.")
                 return
 
             _render_decision_card_contents(
@@ -774,13 +759,13 @@ def render_workflow_c(
                 and uploaded.name.lower().endswith((".txt", ".md"))
             )
             if uploaded is not None and not is_text_upload:
-                st.warning(
-                    "Offline mode hashes uploaded PDF bytes for provenance only and does NOT "
-                    "parse uploaded PDFs. The fixture text below is demonstration-only and NOT "
-                    "extracted from your file."
-                )
+                st.warning("UNAVAILABLE · Uploaded PDFs cannot be parsed or scored offline. Remove it to use a sample.")
+                return
             if is_text_upload and doc_bytes is not None:
                 custom_text = doc_bytes.decode("utf-8", errors="replace")
+                if not custom_text.strip():
+                    _render_unavailable()
+                    return
 
             try:
                 extract = prepare_document_intake(
@@ -790,8 +775,8 @@ def render_workflow_c(
                     include_injection=inject_demo,
                     custom_text=custom_text,
                 )
-            except Exception as exc:
-                st.error(f"Document intake preview error: {exc}")
+            except Exception:
+                st.error("Document intake preview error. Offline evaluation failed. No result is available.")
                 return
 
             st.text_area(
@@ -876,12 +861,14 @@ def render_workflow_c(
                     uploaded_doc_filename=doc_name,
                     enable_105b_explanation=True,
                 )
-            except UserConfirmationRequiredError as exc:
-                render_notice_banner("Confirmation gate active", str(exc), variant="amber", show_dot=True)
+            except UserConfirmationRequiredError:
+                render_notice_banner("Confirmation gate active", "Confirm the input before routing.", variant="amber", show_dot=True)
                 return
-            except Exception as exc:
-                st.error(f"Workflow C error: {exc}")
-                render_notice_banner("Workflow C error", str(exc), variant="danger", show_dot=True)
+            except WorkbenchUnavailable:
+                _render_unavailable()
+                return
+            except Exception:
+                st.error("Workflow C error. Offline evaluation failed. No result is available.")
                 return
 
             _render_decision_card_contents(
@@ -987,6 +974,9 @@ def render_workflow_d(
 
     with right_col:
         with st.container(border=True):
+            if matched_d is None:
+                _render_unavailable()
+                return
             if not confirmed:
                 _render_card_heading(
                     "Waiting for confirmed input",
@@ -1016,9 +1006,11 @@ def render_workflow_d(
                     enable_105b_explanation=True,
                     fixture_id=matched_d.fixture_id if matched_d is not None else None,
                 )
-            except Exception as exc:
-                st.error(f"Workflow D error: {exc}")
-                render_notice_banner("Workflow D error", str(exc), variant="danger", show_dot=True)
+            except WorkbenchUnavailable:
+                _render_unavailable()
+                return
+            except Exception:
+                st.error("Workflow D error. Offline evaluation failed. No result is available.")
                 return
             _render_decision_card_contents(
                 wb,
@@ -1141,9 +1133,11 @@ def render_workflow_e(
                     enable_105b_explanation=True,
                     fixture_id=bound_fixture_id,
                 )
-            except Exception as exc:
-                st.error(f"Workflow E error: {exc}")
-                render_notice_banner("Workflow E error", str(exc), variant="danger", show_dot=True)
+            except WorkbenchUnavailable:
+                _render_unavailable()
+                return
+            except Exception:
+                st.error("Workflow E error. Offline evaluation failed. No result is available.")
                 return
 
             if wb.decision.outcome not in (DecisionOutcome.REVIEW, DecisionOutcome.ABSTAIN):
@@ -1182,9 +1176,8 @@ def render_workflow_e(
                     contract_version=wb.contract.contract_version,
                     fixture_id=bound_fixture_id or wb.fixture_id,
                 )
-            except Exception as exc:
-                st.error(f"Dictation note error: {exc}")
-                render_notice_banner("Dictation note error", str(exc), variant="danger", show_dot=True)
+            except Exception:
+                st.error("Dictation note error. Offline evaluation failed. No result is available.")
                 return
 
             _render_card_heading(

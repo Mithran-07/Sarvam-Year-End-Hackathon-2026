@@ -27,7 +27,7 @@
     {
       "evidence_id": "EV-PRISM-02",
       "checkpoint": "CP33-L-A",
-      "source": "Private owner approval record (~/.conformaindic-cp33l/prism.approval.json, kept private)",
+      "source": "Private owner approval record (<private-state-dir>/prism.approval.json, kept private)",
       "timestamp_utc": "2026-12-28T04:30:00Z",
       "product": "sarvam-prism",
       "version": "worker:22d194a1758dc29c3cfb403eaf1423029dc31bcc3287b47e73503e7097e99080",
@@ -42,7 +42,7 @@
     {
       "evidence_id": "EV-PRISM-03",
       "checkpoint": "CP33-L-A",
-      "source": "Private live Prism receipt (~/.conformaindic-cp33l/prism-result.json, kept private)",
+      "source": "Private live Prism receipt (<private-state-dir>/prism-result.json, kept private)",
       "timestamp_utc": "2026-12-28T04:30:53.676798+00:00",
       "product": "sarvam-prism",
       "version": "sarvam-prism",
@@ -57,7 +57,7 @@
     {
       "evidence_id": "EV-PRISM-04",
       "checkpoint": "CP33-L-A",
-      "source": "Private single-use Prism journal (~/.conformaindic-cp33l/prism/cp32-attempts.jsonl)",
+      "source": "Private single-use Prism journal (<private-state-dir>/prism/cp32-attempts.jsonl)",
       "timestamp_utc": "2026-12-28T04:30:53Z",
       "product": "sarvam-prism",
       "version": "cp32-prism-one-shot-v1",

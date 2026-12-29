@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 430" width="1200" height="430" role="img" aria-label="Sarvam AI 11-Product Evidence Matrix">
+  <defs>
+    <clipPath id="smClip"><rect width="1200" height="430" rx="18"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#smClip)" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', sans-serif">
+    <rect width="1200" height="430" fill="#0C1C20"/>
+    <rect x="0.75" y="0.75" width="1198.5" height="428.5" rx="17.25" fill="none" stroke="#234147" stroke-width="1.5"/>
+
+    <text x="36" y="40" font-size="11" font-weight="700" fill="#54D6B5" letter-spacing="0.14em">HONEST EVIDENCE TAXONOMY · NO PORTAL-RECOGNITION INFLATION</text>
+    <text x="36" y="68" font-size="22" font-weight="700" fill="#FBF9F4">Sarvam AI Ecosystem — 11 Evaluated Products</text>
+
+    <!-- Column headers -->
+    <rect x="36" y="92" width="356" height="296" rx="12" fill="#102826" stroke="#087F70"/>
+    <text x="54" y="120" font-size="11" font-weight="700" fill="#54D6B5" letter-spacing="0.1em">V2 APP-WIRED · LIVE-VERIFIED (5)</text>
+    <text x="54" y="138" font-size="10.5" fill="#9CB6BA">Gated live_server · CP40-L / CP41-P HTTP 200</text>
+
+    <g font-size="12">
+      <rect x="52" y="152" width="324" height="38" rx="7" fill="#143632"/>
+      <text x="64" y="175" font-weight="600" fill="#FBF9F4">Sarvam Prism</text>
+      <text x="364" y="175" text-anchor="end" font-size="10" fill="#54D6B5">11/11 locales*</text>
+
+      <rect x="52" y="196" width="324" height="38" rx="7" fill="#143632"/>
+      <text x="64" y="219" font-weight="600" fill="#FBF9F4">Sarvam 105B</text>
+      <text x="364" y="219" text-anchor="end" font-size="10" fill="#54D6B5">advisory only</text>
+
+      <rect x="52" y="240" width="324" height="38" rx="7" fill="#143632"/>
+      <text x="64" y="263" font-weight="600" fill="#FBF9F4">Saaras v4 (STT)</text>
+      <text x="364" y="263" text-anchor="end" font-size="10" fill="#54D6B5">kn-IN · od-IN</text>
+
+      <rect x="52" y="284" width="324" height="38" rx="7" fill="#143632"/>
+      <text x="64" y="307" font-weight="600" fill="#FBF9F4">Bulbul v4 Flash (TTS)</text>
+      <text x="364" y="307" text-anchor="end" font-size="10" fill="#54D6B5">C-04 no-publish</text>
+
+      <rect x="52" y="328" width="324" height="38" rx="7" fill="#143632"/>
+      <text x="64" y="351" font-weight="600" fill="#FBF9F4">Document AI (Vision)</text>
+      <text x="364" y="351" text-anchor="end" font-size="10" fill="#E8BE78">default cap 0</text>
+    </g>
+
+    <!-- Col 2: Legacy/Adapter & Separate Live -->
+    <rect x="422" y="92" width="356" height="296" rx="12" fill="#1C2319" stroke="#D6A052" stroke-opacity="0.7"/>
+    <text x="440" y="120" font-size="11" font-weight="700" fill="#E8BE78" letter-spacing="0.1em">ADAPTER / SEPARATE EVIDENCE (3)</text>
+    <text x="440" y="138" font-size="10.5" fill="#B5B2A1">Historical smoke or isolated single run</text>
+
+    <g font-size="12">
+      <rect x="438" y="152" width="324" height="62" rx="7" fill="#262D20"/>
+      <text x="450" y="176" font-weight="600" fill="#FBF9F4">Mayura / Translate</text>
+      <text x="450" y="196" font-size="10" fill="#C9BEB0">Adapter + offline preview route (/api/translate/preview)</text>
+      <text x="750" y="176" text-anchor="end" font-size="10" fill="#E8BE78">hi→en smoke</text>
+
+      <rect x="438" y="224" width="324" height="62" rx="7" fill="#262D20"/>
+      <text x="450" y="248" font-weight="600" fill="#FBF9F4">Dictate (v1-2026-11-05)</text>
+      <text x="450" y="268" font-size="10" fill="#C9BEB0">Adapter + offline preview (od-IN → or-IN split)</text>
+      <text x="750" y="248" text-anchor="end" font-size="10" fill="#E8BE78">or-IN smoke</text>
+
+      <rect x="438" y="296" width="324" height="70" rx="7" fill="#262D20"/>
+      <text x="450" y="320" font-weight="600" fill="#FBF9F4">Content Studio (Dubbing REST)</text>
+      <text x="450" y="340" font-size="10" fill="#C9BEB0">1 private 15s en→ta REST job · owner accepted audio</text>
+      <text x="450" y="355" font-size="10" fill="#E89A9A">Auto check failed · publication blocked · web MP4 fail</text>
+      <text x="750" y="320" text-anchor="end" font-size="10" fill="#E8BE78">isolated</text>
+    </g>
+
+    <!-- Col 3: Experimental / Excluded -->
+    <rect x="808" y="92" width="356" height="296" rx="12" fill="#1D1E26" stroke="#4D5C66"/>
+    <text x="826" y="120" font-size="11" font-weight="700" fill="#B6C7CF" letter-spacing="0.1em">EXPERIMENTAL / NOT INTEGRATED (3)</text>
+    <text x="826" y="138" font-size="10.5" fill="#95A4AE">Zero live app-to-provider calls claimed</text>
+
+    <g font-size="12">
+      <rect x="824" y="152" width="324" height="62" rx="7" fill="#252A33"/>
+      <text x="836" y="176" font-weight="600" fill="#FBF9F4">Voice Agents (Samvaad)</text>
+      <text x="836" y="196" font-size="10" fill="#A9B7C0">Offline bridge only · Indus v2 sim 2/3</text>
+      <text x="1136" y="176" text-anchor="end" font-size="10" fill="#E8BE78">KN regressed</text>
+
+      <rect x="824" y="224" width="324" height="62" rx="7" fill="#252A33"/>
+      <text x="836" y="248" font-weight="600" fill="#FBF9F4">Token Factory (clef / glm)</text>
+      <text x="836" y="268" font-size="10" fill="#A9B7C0">Excluded audit-only module · 0 live calls</text>
+      <text x="1136" y="248" text-anchor="end" font-size="10" fill="#95A4AE">excluded</text>
+
+      <rect x="824" y="296" width="324" height="70" rx="7" fill="#252A33"/>
+      <text x="836" y="320" font-weight="600" fill="#FBF9F4">Indus Cowork</text>
+      <text x="836" y="340" font-size="10" fill="#A9B7C0">Interactive MCP consumer — no public</text>
+      <text x="836" y="355" font-size="10" fill="#A9B7C0">app-to-Cowork client API · no dummy wrapper</text>
+      <text x="1136" y="320" text-anchor="end" font-size="10" fill="#95A4AE">not integrated</text>
+    </g>
+
+    <text x="36" y="410" font-size="10.5" fill="#9EB9BC">*Historical smoke checks were run individually per product and locale — NOT every product in every language, and NOT certified (APPROVED_PLAN_SHA256 = None).</text>
+  </g>
+</svg>

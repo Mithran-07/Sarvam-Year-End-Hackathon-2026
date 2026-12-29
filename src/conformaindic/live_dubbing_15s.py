@@ -35,7 +35,7 @@ import httpx
 
 from conformaindic.content_studio_runner import ContentStudioDubbingLedger
 from conformaindic.governance.integrity import canonical_json_bytes, sha256_canonical
-from conformaindic.integrations.common import LiveCallBlockedError
+from conformaindic.integrations.common import LiveCallBlockedError, is_mock_http_client
 from conformaindic.integrations.content_studio import (
     MAX_DUBBING_JOBS,
     MAX_EXPORT_POLLS,
@@ -298,7 +298,50 @@ def run_15s_with_client(
     allow_mock_test_host: bool = False,
     sleep_fn=time.sleep,
 ) -> tuple[DubbingJobResult, dict[str, Any]]:
-    """Run the single 15s dubbing job over an injected client (mocked offline or gated live)."""
+    """Injected clients are reserved for offline mock tests, never live dispatch."""
+    if allow_live or not is_mock_http_client(http_client):
+        raise LiveCallBlockedError("Injected 15s clients must be mock-only.")
+    return _run_15s_job(
+        manifest=manifest, media_bytes=media_bytes, http_client=http_client,
+        ledger=ledger, api_key=api_key, allow_mock_test_host=allow_mock_test_host,
+        sleep_fn=sleep_fn, session=None,
+    )
+
+
+def _run_15s_job(
+    *,
+    manifest: Dubbing15sManifest,
+    media_bytes: bytes,
+    http_client: httpx.Client,
+    ledger: ContentStudioDubbingLedger,
+    api_key: str,
+    allow_mock_test_host: bool,
+    sleep_fn: Any,
+    session: approval.Session | None,
+) -> tuple[DubbingJobResult, dict[str, Any]]:
+    """Validate the authorization boundary before touching a ledger or transport."""
+    if type(manifest) is not Dubbing15sManifest:
+        raise LiveCallBlockedError("Invalid 15s manifest.")
+    if session is None:
+        if not is_mock_http_client(http_client):
+            raise LiveCallBlockedError("Live dispatch requires an approved private session.")
+        verify_15s_manifest_authorization(manifest, expected_sha256=None, allow_offline_mock=True)
+    else:
+        if type(session) is not approval.Session or allow_mock_test_host or is_mock_http_client(http_client):
+            raise LiveCallBlockedError("Invalid private 15s dispatch configuration.")
+        digest = verify_15s_manifest_authorization(
+            manifest, expected_sha256=manifest.canonical_sha256(),
+        )
+        session.verify()
+        approval.check(
+            session.operation == "dubbing"
+            and session.record["manifest_sha256"] == digest
+            and session.record["worker_sha256"] == worker_digest_15s()
+            and session.key == api_key
+            and ledger.ledger_path == session.state / "job.json"
+            and ledger.log_path == session.state / "attempts.jsonl"
+            and approval.read_private(session.root / "dubbing.pending", 64) == digest.encode("ascii")
+        )
     approval.check(approval.digest(media_bytes) == SOURCE_SHA256_15S)
     approval.check(len(media_bytes) == SOURCE_BYTES_15S)
     req = DubbingJobRequest(
@@ -322,6 +365,11 @@ def run_15s_with_client(
     )
 
     def before_send(step: str, method: str, target: str) -> None:
+        if session is not None:
+            session.verify()
+            verify_15s_manifest_authorization(manifest, expected_sha256=digest)
+        elif not is_mock_http_client(http_client):
+            raise LiveCallBlockedError("Offline transport changed.")
         prior = ledger.load()["in_flight_step"]
         if prior is not None:
             ledger.mark_http_completed(prior)
@@ -330,7 +378,7 @@ def run_15s_with_client(
 
     adapter = ContentStudioDubbingAdapter(
         api_key=api_key,
-        allow_live=allow_live,
+        allow_live=session is not None,
         allow_mock_test_host=allow_mock_test_host,
         http_client=http_client,
         pre_send_hook=before_send,
@@ -391,13 +439,13 @@ def run_private_15s(video_path: Path, manifest: Dubbing15sManifest, expected_sha
             follow_redirects=False,
             timeout=60.0,
         ) as client:
-            result, receipt = run_15s_with_client(
+            result, receipt = _run_15s_job(
                 manifest=manifest,
                 media_bytes=media_bytes,
                 http_client=client,
                 ledger=ledger,
                 api_key=session.key,
-                allow_live=True,
+                session=session,
                 allow_mock_test_host=False,
                 sleep_fn=time.sleep,
             )

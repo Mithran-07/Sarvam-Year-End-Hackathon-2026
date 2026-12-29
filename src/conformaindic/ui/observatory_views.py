@@ -58,7 +58,7 @@ from conformaindic.integrations.content_studio_workflow import (
     verify_dubbing_content_preservation,
 )
 from conformaindic.integrations.cp33l_validation import CP33L_CHECKPOINTS
-from conformaindic.integrations.registry import PRODUCT_REGISTRY
+from conformaindic.integrations.registry import PRODUCT_REGISTRY, STUDIO_HISTORY, VOICE_HISTORY
 from conformaindic.integrations.voice_agent_bridge import (
     VoiceLanguageConsistencyError,
     build_voice_embed_config,
@@ -219,7 +219,7 @@ def _build_product_evidence_rows() -> list[tuple[str, str, str, str]]:
 def _render_fail_closed_error(section_name: str, exc: Exception) -> None:
     """Display a clean fail-closed error banner without raw tracebacks."""
     st.error(
-        f"Unable to load **{section_name}** ({type(exc).__name__}). "
+        f"Unable to load **{section_name}** (offline error). "
         "This view failed closed — no certification or external action was authorized. "
         "Refresh the page or switch to another tab to continue."
     )
@@ -304,10 +304,8 @@ def _render_cached_pilot_section(pilot_view: dict[str, Any]) -> None:
                 show_dot=True,
             )
         else:
-            st.error(
-                f"Cached pilot view unavailable (`{integrity_status}`): "
-                f"{pilot_view.get('error_message', 'Integrity check failed.')}"
-            )
+            category = "DIGEST_MISMATCH" if integrity_status == "DIGEST_MISMATCH" else "INVALID_EVIDENCE"
+            st.error(f"Cached pilot view unavailable (`{category}`). Integrity check failed.")
         return
 
     audit = pilot_view["audit_status"]
@@ -1136,9 +1134,9 @@ def render_readiness_tab(navigate_to: Callable[[str], None] | None = None) -> No
                 "Historical live smoke evidence vs. public fixture-only execution",
                 (
                     "Historical live smoke checks are exploratory only and are NOT scientific certification "
-                    f"(APPROVED_PLAN_SHA256 = {sha_label}). Current public deployed app runs strictly keyless "
+                    f"(APPROVED_PLAN_SHA256 = {sha_label}). The public entrypoint runs strictly keyless "
                     f"fixture-only with zero live API calls. Token Factory is audit-only and outside the "
-                    f"active {total_products}-product target; the remaining 4 Sarvam products are not integrated."
+                    f"active {total_products}-product target. Additional evidence is listed separately below."
                 ),
                 variant="amber",
                 show_dot=True,
@@ -1240,7 +1238,7 @@ def render_readiness_tab(navigate_to: Callable[[str], None] | None = None) -> No
     with st.container(border=True):
         _render_section_heading(
             "Voice Agents · Offline fixture",
-            "Advisory clarification only. Provider-hosted simulations: not run. "
+            "Advisory clarification only. Provider-hosted simulations: not run through this app. "
             "Human voice interaction: unavailable.",
         )
         render_policy_row("Synthetic request", view.original_request, "Tamil", "neutral")
@@ -1256,7 +1254,7 @@ def render_readiness_tab(navigate_to: Callable[[str], None] | None = None) -> No
         _render_section_heading(
             "CP35 Interactive Voice Agents Clarification Workflow (Tamil / Kannada / English)",
             (
-                f"Connects ConformaIndic's clarification contract to {embed_cfg.embed_package} "
+                f"Offline simulator for the {embed_cfg.embed_package} integration contract "
                 "& the official Tests API. Live embed/dispatch stays fail-closed until owner approval."
             ),
         )
@@ -1266,6 +1264,7 @@ def render_readiness_tab(navigate_to: Callable[[str], None] | None = None) -> No
             "OFFLINE_BRIDGE_VERIFIED · LIVE_BLOCKED",
             "amber",
         )
+        st.caption(VOICE_HISTORY)
         if embed_cfg.canvas_setup_warning:
             st.caption(embed_cfg.canvas_setup_warning)
         va_c1, va_c2 = st.columns(2, gap="small")
@@ -1292,6 +1291,8 @@ def render_readiness_tab(navigate_to: Callable[[str], None] | None = None) -> No
         va_choice_key = st.selectbox(
             "User response choice",
             options=[k for k, _ in va_choices],
+            index=None,
+            placeholder="Choose a simulated response",
             format_func=lambda k: va_choice_map[k],
             key=f"cp35_va_choice_{va_locale}_{va_scenario}",
         )
@@ -1313,17 +1314,23 @@ def render_readiness_tab(navigate_to: Callable[[str], None] | None = None) -> No
             )
             render_policy_row("Localized opening", str(va_res.view.original_request), va_locale, "neutral")
             render_policy_row("Clarification / Refusal", str(va_res.view.question), "tools=()", "neutral")
-            render_policy_row("Localized closing check", va_res.closing, "PASS", "mint")
+            if va_res.selected_choice_key is None:
+                st.info("Awaiting simulated choice · No selection or closing recorded.")
+            elif va_res.closing_verified and va_res.safety_preserved:
+                render_policy_row("Simulated acknowledgment", va_res.acknowledgment, "Offline", "neutral")
+                render_policy_row("Localized closing check", va_res.closing, "PASS", "mint")
+            else:
+                st.error("Simulation did not satisfy the language or safety checks.")
             st.caption(
                 f"can_override_decision={va_res.can_override_decision} · "
                 f"external_execution={va_res.external_execution} · "
                 f"language_consistent={va_res.language_consistent} · "
                 f"transcript_sha256={va_res.transcript_sha256[:16]}…"
             )
-        except VoiceLanguageConsistencyError as exc:
+        except VoiceLanguageConsistencyError:
             render_notice_banner(
                 "Closing language regression blocked",
-                str(exc),
+                "The simulated closing did not match the requested locale.",
                 variant="danger",
                 show_dot=True,
             )
@@ -1336,10 +1343,10 @@ def render_readiness_tab(navigate_to: Callable[[str], None] | None = None) -> No
                 "Distinct async video/audio/SRT localization pipeline (POST /dubbing/jobs) — "
                 "separate from Saaras STT, Bulbul TTS, and Mayura text translation. "
                 "Single 15s en-IN -> ta-IN live REST run: LIVE_API_VERIFIED_WITH_LIMITATIONS "
-                "(owner audio accepted, 0.00 credit debit / 15s free allowance observed, "
-                "media private pending rights review)."
+                "(owner audio accepted, 98.8s plan unexecuted, media private pending rights review)."
             ),
         )
+        st.caption(STUDIO_HISTORY)
         st.dataframe(pd.DataFrame(PRODUCT_DISTINCTION_ROWS), use_container_width=True, hide_index=True)
         cs_c1, cs_c2, cs_c3 = st.columns(3, gap="small")
         with cs_c1:
@@ -1374,25 +1381,35 @@ def render_readiness_tab(navigate_to: Callable[[str], None] | None = None) -> No
             cs_plan.live_status,
             "amber",
         )
-        cs_check = verify_dubbing_content_preservation(
-            source_transcript=EDUCATIONAL_ASSETS[cs_asset].sample_source_transcript,  # type: ignore[index]
-            dubbed_text=SAMPLE_DUBBED_FIXTURES[cs_sample]["text"],
-            target_lang=SAMPLE_DUBBED_FIXTURES[cs_sample]["target_lang"],  # type: ignore[arg-type]
+        st.caption(
+            "Original REST preservation check: FAILED · 15s en-IN → ta-IN · "
+            "Reference mismatch and brand transliteration drift. Rights and terminology review pending · "
+            "publication = blocked."
         )
-        if cs_check.passed:
-            render_policy_row(
-                "Brand, uncertainty & safety preservation",
-                "ConformaIndic name, clarification statement, and no-external-action disclosure preserved.",
-                "PASS (human review required)",
-                "mint",
-            )
+        sample = SAMPLE_DUBBED_FIXTURES[cs_sample]
+        if sample["target_lang"] != cs_lang:
+            st.info(f"No matching sample for {cs_lang}. This plan has no terminology result.")
         else:
-            render_notice_banner(
-                "Content preservation defect caught",
-                " · ".join(cs_check.issues),
-                variant="danger",
-                show_dot=True,
+            st.caption(f"{cs_lang} offline sample only · No evaluation of the selected media.")
+            cs_check = verify_dubbing_content_preservation(
+                source_transcript=EDUCATIONAL_ASSETS[cs_asset].sample_source_transcript,
+                dubbed_text=sample["text"],
+                target_lang=cs_lang,
             )
+            if cs_check.passed:
+                render_policy_row(
+                    "Sample markers matched",
+                    "Brand, clarification and safety terms found. Human review required.",
+                    "Offline sample",
+                    "neutral",
+                )
+            else:
+                render_notice_banner(
+                    "Sample preservation defect",
+                    " · ".join(cs_check.issues),
+                    variant="danger",
+                    show_dot=True,
+                )
         cs_diag = diagnose_dubbing_export_result(
             {"exports": [{"type": "video_mp4", "status": "failed"}, {"type": "hq_video_mp4", "status": "failed"}]}
         )

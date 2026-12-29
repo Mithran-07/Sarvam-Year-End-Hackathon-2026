@@ -1,0 +1,42 @@
+{
+  "schema": "viveka-ai-cp45-integration-manifest/v1",
+  "status": "READY_FOR_INTEGRATION",
+  "updated_utc": "2026-12-28T21:58:00Z",
+  "docs_worktree": "<isolated-worktree>",
+  "docs_branch": "docs/cp45-final-github-release",
+  "source_application_branch": "feature/viveka-ai-v2-frontend",
+  "source_application_commit": "b816ec19cac987a6f49fcf13d32549f22d7f1987",
+  "proposed_release_title": "Viveka AI — Intelligence with Judgment | Sarvam Hackathon Release",
+  "proposed_version_tag": "v2.0.0-rc1",
+  "pending_cp44_deployment": {
+    "final_approved_application_commit": "PENDING_CP44",
+    "final_public_https_url": "PENDING_CP44",
+    "hosting_provider": "PENDING_CP44",
+    "public_offline_verification_status": "PENDING_CP44",
+    "authorized_live_verification_status": "PENDING_CP44",
+    "judge_access_delivery_method": "PENDING_CP44_PRIVATE_CHANNEL_ONLY"
+  },
+  "pending_cp43_video": {
+    "local_production_dir": "Viveka AI Film/CP43-Final-Production/",
+    "local_export_duration_s": 180.0,
+    "final_cinematic_video_approval": "PENDING_OWNER_LISTENING_ACCEPTANCE",
+    "public_cinematic_video_url": "PENDING_CP43_HOSTING",
+    "approved_video_thumbnail": "assets/release/viveka-film-thumbnail.png"
+  },
+  "release_matched_test_results": {
+    "cp41_base_python_pytest": "1209 passed, 7 skipped (60.47s)",
+    "cp41_frontend_unit_tests": "11 passed, 0 failed",
+    "cp41_frontend_build": "PASS (tsc --noEmit && vite build)",
+    "cp42_chrome_cdp_journeys": "14/14 passed",
+    "cp45_final_release_retest": "PENDING_CP44_RECONCILIATION"
+  },
+  "preserved_holds": {
+    "approved_plan_sha256": null,
+    "can_execute_external_action": false,
+    "root_license": "WITHHELD_PENDING_OD_6",
+    "bulbul_audio_publication": "BLOCKED_C_04",
+    "content_studio_publication": "BLOCKED",
+    "github_push_authorized": false,
+    "public_release_authorized": false
+  }
+}

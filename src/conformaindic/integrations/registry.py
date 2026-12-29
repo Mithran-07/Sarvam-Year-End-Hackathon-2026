@@ -1,8 +1,8 @@
 """Authoritative registry for the ratified 7-product target (Research 6 / P3 / CP25).
 
 Ratified 7-product target — all 7/7 have historical exploratory live API smoke
-verification scoped strictly to the tested locale(s) below. Current public
-deployed app runs strictly keyless fixture-only with ZERO live API calls and NO
+verification scoped strictly to the tested locale(s) below. The public
+entrypoint runs strictly keyless fixture-only with ZERO live API calls and NO
 scientific certification (`APPROVED_PLAN_SHA256 = None`).
 
 1. Sarvam Prism (`OFFLINE_ADAPTER_VERIFIED` / `LIVE_SMOKE_VERIFIED`, 40 exploratory calls: 39 canonical 60-intent calls [32 Phase 1 train pilot + 7 Phase 3 exploratory] + 1 separate Day-1 18-scenario kn-IN smoke call; all 11 app locales: 4 primary + 7 exploratory Indic; NOT benchmark-certified or bulk-ready)
@@ -15,7 +15,7 @@ scientific certification (`APPROVED_PLAN_SHA256 = None`).
 
 Token Factory (`clef` / `glm5.3-flash`) is EXCLUDED from the ratified 7-product
 target. `integrations/token_factory.py` is preserved live-blocked for audit only.
-The remaining 4 Sarvam products are not integrated.
+Content Studio and Voice Agents have separate evidence outside the seven-product registry.
 """
 
 from __future__ import annotations
@@ -26,8 +26,22 @@ EXCLUDED_AUDIT_ONLY_PRODUCTS: tuple[str, ...] = ("token-factory",)
 
 _PUBLIC_MODE_DISCLAIMER = (
     "Historical live API smoke verification only (exploratory smoke, NOT scientific certification; "
-    "APPROVED_PLAN_SHA256 = None). Current public deployed app runs strictly keyless fixture-only "
+    "APPROVED_PLAN_SHA256 = None). The public entrypoint runs strictly keyless fixture-only "
     "with ZERO live API calls."
+)
+
+# Sanitized historical reports. Keep these distinct from the seven smoke checks
+# and from the public fixture-only workflows.
+STUDIO_HISTORY = (
+    "Reported private REST job: 15s en-IN → ta-IN, 10 requests plus one earlier blocked "
+    "attempt (11/23), zero retries. Dashboard: 0.00 credit debit at displayed precision, "
+    "15s free allowance used. Owner accepted audio. Original preservation check failed; "
+    "publication = blocked."
+)
+VOICE_HISTORY = (
+    "Reported dashboard simulations: v2 passed 2/3. Kannada closing switched to English. "
+    "The targeted retest passed automatically but still closed in English. "
+    "The public bridge is offline; no human consent or live Tests API execution."
 )
 
 PRODUCT_REGISTRY: tuple[ProductStatus, ...] = (

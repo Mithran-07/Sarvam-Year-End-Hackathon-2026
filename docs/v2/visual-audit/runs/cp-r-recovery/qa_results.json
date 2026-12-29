@@ -1,0 +1,44 @@
+{
+  "base_url": "http://127.0.0.1:8790",
+  "console_errors": [],
+  "external_requests": [],
+  "failed_requests": [],
+  "checks": {
+    "home_light_overflow": 0,
+    "home_dark_prism_blend": "lighten",
+    "i18n": {
+      "தமிழ் · Tamil": true,
+      "हिन्दी · Hindi": true,
+      "ಕನ್ನಡ · Kannada": true,
+      "English": true
+    },
+    "playground_banner": true,
+    "playground_synthetic_ready": true,
+    "playground_fixture_ready": true,
+    "playground_custom_unavailable": true,
+    "showcase": {
+      "01 Prism": true,
+      "02 Probabilities": true,
+      "03 Calibration": true,
+      "04 Prediction set": true,
+      "05 Decisions": true
+    },
+    "stories": {
+      "s1": true,
+      "s2": true,
+      "s3": true,
+      "s4": true,
+      "s5": true,
+      "s6": true,
+      "outcome_accept": true,
+      "outcome_clarify_reply": true,
+      "outcome_escalate": true
+    },
+    "tour_s5": true,
+    "tour_s6": true,
+    "tour_s7": true,
+    "demo_modal": true,
+    "overflow_768": 0,
+    "overflow_390": 0
+  }
+}

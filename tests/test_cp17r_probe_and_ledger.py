@@ -744,7 +744,7 @@ def test_cp17r3_8_attempt_batch_pause_unresolved_block_subres_and_credit_stops(t
     assert s1["cumulative_attempts_total"] == 9  # 1 Day 1 + 8 batch 1
     assert s1["request_cap_enforcement"] == "hard_enforced_pre_send"
     assert "detection_only" in s1["credit_check_enforcement"]
-    assert "1.5" not in json.dumps(s1)
+    assert "1.5" not in _strip_iso_timestamps(json.dumps(s1))
 
     # Unresolved checkpoint MUST block automatic continuation!
     with pytest.raises(BudgetCapError, match="Unresolved checkpoint"):

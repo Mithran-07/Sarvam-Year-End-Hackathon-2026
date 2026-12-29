@@ -1,0 +1,7 @@
+# Minimal production runtime dependencies for Viveka AI V2 (web_adapter / live_server).
+# Excludes legacy Streamlit UI packages (streamlit, altair, pandas) and test tooling (pytest).
+httpx==0.28.1
+numpy>=2.0.0,<3
+scipy>=1.14.0,<2
+pypdf>=6.21.4,<7
+Pillow>=12.3,<13

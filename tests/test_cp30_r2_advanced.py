@@ -134,7 +134,9 @@ def test_v07_policy_comparison_expander_catches_backend_exception(
     msg = str(at.error[0].value)
     assert "failed closed" in msg.lower()
     assert "no certification" in msg.lower()
-    assert "RuntimeError" in msg
+    assert "offline error" in msg
+    assert "RuntimeError" not in msg
+    assert "injected policy expander failure" not in msg
     assert "Traceback" not in msg
 
 

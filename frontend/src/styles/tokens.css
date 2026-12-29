@@ -1,0 +1,137 @@
+/* Viveka AI V2 — Authoritative Design Tokens extracted from Figma sjMGZPICG0WJg9WKjAEK1d */
+
+:root {
+  /* Brand Palette (Figma exact) */
+  --palette-navy: #142332;
+  --palette-navy-deep: #0e1a26;
+  --palette-navy-surface: #132230;
+  --palette-emerald: #087f70;
+  --palette-emerald-hover: #066a5e;
+  --palette-mint: #49bfa3;
+  --palette-seafoam: #83ebd1;
+  --palette-ivory: #f4f1e9;
+  --palette-paper: #faf9f5;
+  --palette-white: #ffffff;
+  --palette-slate: #536473;
+  --palette-cloud: #b6c7cf;
+  --palette-rule: #dadfd9;
+
+  /* Role-bound Light Theme (Figma default — Home 3:43) */
+  --surface: #faf9f5;
+  --surface-alt: #f4f1e9;
+  --panel: #ffffff;
+  --panel-muted: #f4f1e9;
+  --ink: #142332;
+  --secondary: #4e5f6e;
+  --rule: #dadfd9;
+  --rule-strong: #c2cbc7;
+
+  /* Semantic Decisions (Figma exact, accessible >= 4.5:1 on white) */
+  --accept: #087f70;
+  --accept-bg: #e7f5f2;
+  --accept-border: #8bc7bc;
+  --clarify: #8f4f00;
+  --clarify-bg: #fdf4e4;
+  --clarify-border: #e3bf82;
+  --escalate: #a43b31;
+  --escalate-bg: #fbeceb;
+  --escalate-border: #e0a7a2;
+
+  /* Dark Stage (always navy for film/lab plots/stories/showcase) */
+  --stage-bg: #10202e;
+  --stage-surface: #16293a;
+  --stage-ink: #f7faf9;
+  --stage-muted: #b6c7cf;
+  --stage-rule: rgba(182, 199, 207, 0.22);
+
+  /* Typography */
+  --font-sans: "Inter", "Noto Sans Tamil", "Noto Sans Devanagari", "Noto Sans Kannada", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Spacing (8px grid, 4px adjustments) */
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-40: 40px;
+  --space-48: 48px;
+  --space-56: 56px;
+  --space-64: 64px;
+  --space-80: 80px;
+
+  /* Radius */
+  --radius-sm: 8px;
+  --radius-action: 10px;
+  --radius-card: 14px;
+  --radius-media: 18px;
+  --radius-pill: 999px;
+
+  /* Elevation */
+  --shadow-sm: 0 2px 10px rgba(20, 35, 50, 0.05);
+  --shadow-md: 0 12px 32px rgba(20, 35, 50, 0.09);
+  --shadow-lg: 0 24px 64px rgba(14, 26, 38, 0.16);
+
+  /* Motion (Figma 23:11851) */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-micro: 180ms;
+  --dur-nav: 300ms;
+  --dur-reveal: 520ms;
+
+  /* Layout */
+  --gutter: 80px;
+  --nav-height: 92px;
+  --max-width: 1440px;
+}
+
+:root[data-theme="dark"] {
+  --surface: #142332;
+  --surface-alt: #192b3d;
+  --panel: #203645;
+  --panel-muted: #182a3b;
+  --ink: #f4f7f6;
+  --secondary: #b6c7cf;
+  --rule: rgba(182, 199, 207, 0.2);
+  --rule-strong: rgba(182, 199, 207, 0.34);
+  --accept: #49bfa3;
+  --accept-bg: rgba(73, 191, 163, 0.14);
+  --accept-border: rgba(73, 191, 163, 0.42);
+  --clarify: #f2be6b;
+  --clarify-bg: rgba(242, 190, 107, 0.14);
+  --clarify-border: rgba(242, 190, 107, 0.42);
+  --escalate: #f08f86;
+  --escalate-bg: rgba(240, 143, 134, 0.14);
+  --escalate-border: rgba(240, 143, 134, 0.42);
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 14px 36px rgba(0, 0, 0, 0.36);
+  --shadow-lg: 0 26px 68px rgba(0, 0, 0, 0.48);
+}
+
+@media (max-width: 1280px) {
+  :root {
+    --gutter: 48px;
+  }
+}
+
+@media (max-width: 900px) {
+  :root {
+    --gutter: 28px;
+    --nav-height: 72px;
+  }
+}
+
+@media (max-width: 520px) {
+  :root {
+    --gutter: 20px;
+    --nav-height: 68px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-micro: 0ms;
+    --dur-nav: 0ms;
+    --dur-reveal: 0ms;
+  }
+}
