@@ -16,7 +16,7 @@ Rather than treating high confidence as correctness, Viveka AI exposes full 60-i
 
 - **Viveka AI V2 Web Experience:** React 19 + TypeScript + Vite frontend featuring Home, Multilingual Playground, Document AI Extract Review, Viveka Voice, 6-scene Tamil ₹10,000 Branching Story, Interactive Reliability Lab, 5-stage Optical Prism Showcase, Language Explorer, Guided Judge Demo, and Research Disclosures.
 - **Bundled Multilingual Typography & Themes:** Local SIL OFL `Inter` and `Noto Sans` (`Tamil`, `Devanagari`, `Kannada`) WOFF2 fonts with light/dark modes and zero runtime font CDN calls.
-- **Live-Hardened Python Backend:** Opt-in `live_server.py` with pre-body constant-time token auth, per-IP brute-force throttling, sliding-window rate limits, bounded concurrency, `fcntl.flock` durable JSONL budget ledgers, finite INR spend ceilings, and fail-closed remote-bind guards.
+- **Live-Hardened Python Backend:** Opt-in `live_server.py` with pre-body constant-time token auth, per-IP brute-force throttling, sliding-window rate limits, bounded concurrency, durable `UpstashRedisLedger` atomic Lua micro-INR budgets (Render Free) or `fcntl.flock` JSONL ledger (local/disk-backed), finite INR spend ceilings, and fail-closed remote-bind guards.
 - **Offline-First Default:** Keyless `web_adapter.py` mode runs zero API calls and honestly returns `UNAVAILABLE` for unmatched custom input.
 
 ## Sarvam AI Integration Summary
@@ -38,8 +38,9 @@ Rather than treating high confidence as correctness, Viveka AI exposes full 60-i
 - Stories and Reliability Lab curves are **synthetic illustrations**, not empirical benchmarks.
 - Draft Indic UI translations await native-speaker review; human usability study is `NOT_EXECUTED`.
 - Root `LICENSE` is withheld pending owner confirmation of Sarvam ToS and hackathon IP rules (`C-06` / `OD-6`).
-- **Public Application URL:** *Pending CP44 deployment confirmation.*
-- **Cinematic Product Film URL:** *Pending CP43 final acceptance & public hosting.*
+- **Public Application URL (Offline Preview):** [`https://viveka-ai-lyart.vercel.app`](https://viveka-ai-lyart.vercel.app) · Playground: [`https://viveka-ai-lyart.vercel.app/playground`](https://viveka-ai-lyart.vercel.app/playground)
+- **Backend URL (Mode A Offline-Only):** [`https://viveka-ai-v2.onrender.com`](https://viveka-ai-v2.onrender.com) — hosted on **Vercel Hobby + Render Free + Upstash Redis Free** (Mode B live access remains separately gated / not activated).
+- **Demo Film URL (03:00 · 1080p):** [`https://drive.google.com/file/d/1ETozWBSnp2-Ck-hFbi6Dkn48x0PPwFhu/view?usp=sharing`](https://drive.google.com/file/d/1ETozWBSnp2-Ck-hFbi6Dkn48x0PPwFhu/view?usp=sharing)
 
 ## Quick Start (Offline, Zero API Keys)
 

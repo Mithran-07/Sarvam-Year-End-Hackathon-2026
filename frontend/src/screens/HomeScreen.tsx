@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { DEMO_MEDIA_CONFIG } from "../data/mediaConfig";
 import { getUiCopy } from "../lib/i18n";
 import type { AppRoute, DecisionOutcome } from "../types/v2";
 import {
@@ -114,10 +115,24 @@ export function HomeScreen({
               <button type="button" className="btn btn-primary hero-cta-primary" onClick={() => onNavigate("/playground")}>
                 {copy.nav.tryViveka} <ArrowRightIcon size={19} />
               </button>
-              <button type="button" className="btn btn-outline hero-cta-demo" onClick={onOpenPoster}>
-                <PlayCircleIcon size={21} />
-                <span>{t.watchDemo}</span>
-              </button>
+              {DEMO_MEDIA_CONFIG.publicFilmUrl ? (
+                <a
+                  href={DEMO_MEDIA_CONFIG.publicFilmUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-outline hero-cta-demo"
+                  aria-label={`${t.watchDemo} (opens public demo film on Google Drive in a new tab)`}
+                >
+                  <PlayCircleIcon size={21} />
+                  <span>{t.watchDemo}</span>
+                  <span aria-hidden="true" style={{ fontSize: 14, opacity: 0.78 }}>↗</span>
+                </a>
+              ) : (
+                <button type="button" className="btn btn-outline hero-cta-demo" onClick={onOpenPoster}>
+                  <PlayCircleIcon size={21} />
+                  <span>{t.watchDemo}</span>
+                </button>
+              )}
               <button type="button" className="hero-guided-link" onClick={() => onNavigate("/demo")}>
                 {t.guidedTour} &nbsp;↗
               </button>
@@ -356,10 +371,23 @@ export function HomeScreen({
                 {t.footerTagline}
               </p>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
-                <button type="button" className="btn btn-white btn-sm" onClick={onOpenPoster}>
-                  <PlayCircleIcon size={18} />
-                  {t.viewPoster}
-                </button>
+                <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+                  {DEMO_MEDIA_CONFIG.publicFilmUrl && (
+                    <a
+                      href={DEMO_MEDIA_CONFIG.publicFilmUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn btn-white btn-sm"
+                      aria-label={`${t.watchDemo} (opens public demo film on Google Drive in a new tab)`}
+                    >
+                      <PlayCircleIcon size={18} />
+                      {t.watchDemo} ↗
+                    </a>
+                  )}
+                  <button type="button" className="btn btn-dark btn-sm" onClick={onOpenPoster}>
+                    {t.viewPoster}
+                  </button>
+                </div>
                 <span style={{ fontSize: 13, letterSpacing: "0.06em", color: "#fff" }}>{t.filmPending}</span>
               </div>
             </div>

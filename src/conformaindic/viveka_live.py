@@ -152,9 +152,59 @@ _UPSTASH_KEY_RE = re.compile(r"\A[A-Za-z0-9:._-]{1,128}\Z")
 _NONNEG_INT_RE = re.compile(r"\A[0-9]+\Z")
 _LOOPBACK_HOSTS_LOWER: frozenset[str] = frozenset({"127.0.0.1", "localhost", "::1"})
 
-# Atomic single-key Lua script for Upstash Redis REST (POST JSON array ["EVAL", script, "1", ...]).
-# Uses integer micro-INR arithmetic, enforces monotonic clock against rollback, never expires spent counters,
-# and fails closed on corrupt state or integer overflow.
+# Atomic read-only single-key Lua script for Upstash Redis REST (`read_state()`).
+# Distinguishes a completely absent/new ledger (PTTL == -2) from any populated,
+# partial, missing-counter, wrong-type, or unexpectedly expiring ledger (fail closed).
+_UPSTASH_READ_LUA = """
+local key = KEYS[1]
+local raw_pttl = redis.call("PTTL", key)
+if raw_pttl == -2 then
+  return { "ABSENT", "0", "0", "0", "0", "0", "0", "0", "0" }
+end
+if raw_pttl ~= -1 then
+  return { "ERR", "CORRUPT_LEDGER" }
+end
+
+local key_type = redis.call("TYPE", key)
+if type(key_type) ~= "table" or key_type.ok ~= "hash" then
+  return { "ERR", "CORRUPT_LEDGER" }
+end
+
+local hlen = redis.call("HLEN", key)
+if hlen <= 0 then
+  return { "ERR", "CORRUPT_LEDGER" }
+end
+
+local MAX_INT = 9007199254740991
+local function parse_nonneg_int(v)
+  if v == false or v == nil then return nil end
+  if type(v) ~= "string" then v = tostring(v) end
+  if not string.match(v, "^[0-9]+$") then return nil end
+  local n = tonumber(v)
+  if n == nil or n < 0 or n > MAX_INT or math.floor(n) ~= n then return nil end
+  return n
+end
+
+local vals = redis.call(
+  "HMGET", key,
+  "prism", "sarvam_105b", "saaras", "bulbul", "doc_ai",
+  "est_micro_inr", "seq", "last_ts_ms"
+)
+local out = { "OK" }
+for idx = 1, 8 do
+  local n = parse_nonneg_int(vals[idx])
+  if n == nil then
+    return { "ERR", "CORRUPT_LEDGER" }
+  end
+  out[idx + 1] = string.format("%.0f", n)
+end
+return out
+""".strip()
+
+# Atomic single-key Lua script for Upstash Redis REST (POST JSON array ["EVAL", script, 1, ...]).
+# Uses integer micro-INR arithmetic, enforces monotonic clock against rollback, never expires spent
+# counters, initializes all 5 product counters when creating a brand-new ledger, and fails closed
+# on missing counters in a populated ledger, corrupt/wrong-type/expiring state, or integer overflow.
 _UPSTASH_RESERVE_LUA = """
 local key = KEYS[1]
 local product = ARGV[1]
@@ -173,9 +223,9 @@ end
 
 local MAX_INT = 9007199254740991
 local function parse_nonneg_int(v)
-  if v == false or v == nil then return 0 end
+  if v == false or v == nil then return nil end
   if type(v) ~= "string" then v = tostring(v) end
-  if not string.match(v, "^%d+$") then return nil end
+  if not string.match(v, "^[0-9]+$") then return nil end
   local n = tonumber(v)
   if n == nil or n < 0 or n > MAX_INT or math.floor(n) ~= n then return nil end
   return n
@@ -198,36 +248,42 @@ if has_cap == 1 and cap_micro <= 0 then
 end
 
 local raw_pttl = redis.call("PTTL", key)
-if raw_pttl >= 0 then
-  return { "ERR", "CORRUPT_LEDGER" }
-end
-
-local hlen = redis.call("HLEN", key)
-local vals = redis.call("HMGET", key, "prism", "sarvam_105b", "saaras", "bulbul", "doc_ai", "est_micro_inr", "seq", "last_ts_ms")
-local raw_spent = vals[6]
-local raw_seq = vals[7]
-local raw_last_ts = vals[8]
-if hlen > 0 and (raw_last_ts == false or raw_spent == false or raw_seq == false) then
+local is_absent = (raw_pttl == -2)
+if not is_absent and raw_pttl ~= -1 then
   return { "ERR", "CORRUPT_LEDGER" }
 end
 
 local prod_indices = { prism=1, sarvam_105b=2, saaras=3, bulbul=4, doc_ai=5 }
+local counts = { prism=0, sarvam_105b=0, saaras=0, bulbul=0, doc_ai=0 }
 local used = 0
-for p, idx in pairs(prod_indices) do
-  local p_val = parse_nonneg_int(vals[idx])
-  if p_val == nil then
+local last_ts_ms = 0
+local spent_micro = 0
+local seq = 0
+
+if not is_absent then
+  local key_type = redis.call("TYPE", key)
+  if type(key_type) ~= "table" or key_type.ok ~= "hash" then
     return { "ERR", "CORRUPT_LEDGER" }
   end
-  if p == product then
-    used = p_val
+  local hlen = redis.call("HLEN", key)
+  if hlen <= 0 then
+    return { "ERR", "CORRUPT_LEDGER" }
   end
-end
-
-local last_ts_ms = parse_nonneg_int(raw_last_ts)
-local spent_micro = parse_nonneg_int(raw_spent)
-local seq = parse_nonneg_int(raw_seq)
-if last_ts_ms == nil or spent_micro == nil or seq == nil then
-  return { "ERR", "CORRUPT_LEDGER" }
+  local vals = redis.call("HMGET", key, "prism", "sarvam_105b", "saaras", "bulbul", "doc_ai", "est_micro_inr", "seq", "last_ts_ms")
+  for p, idx in pairs(prod_indices) do
+    local p_val = parse_nonneg_int(vals[idx])
+    if p_val == nil then
+      return { "ERR", "CORRUPT_LEDGER" }
+    end
+    counts[p] = p_val
+  end
+  used = counts[product]
+  spent_micro = parse_nonneg_int(vals[6])
+  seq = parse_nonneg_int(vals[7])
+  last_ts_ms = parse_nonneg_int(vals[8])
+  if last_ts_ms == nil or spent_micro == nil or seq == nil then
+    return { "ERR", "CORRUPT_LEDGER" }
+  end
 end
 
 local effective_now_ms = now_ms
@@ -251,9 +307,14 @@ end
 
 local new_used = used + 1
 local new_seq = seq + 1
+counts[product] = new_used
 redis.call(
   "HSET", key,
-  product, string.format("%.0f", new_used),
+  "prism", string.format("%.0f", counts.prism),
+  "sarvam_105b", string.format("%.0f", counts.sarvam_105b),
+  "saaras", string.format("%.0f", counts.saaras),
+  "bulbul", string.format("%.0f", counts.bulbul),
+  "doc_ai", string.format("%.0f", counts.doc_ai),
   "est_micro_inr", string.format("%.0f", new_spent),
   "seq", string.format("%.0f", new_seq),
   "last_ts_ms", string.format("%.0f", effective_now_ms),
@@ -490,29 +551,30 @@ class UpstashRedisLedger:
         return payload["result"]
 
     def read_state(self) -> UpstashRedisState:
-        result = self._post_command(
-            [
-                "HMGET",
-                self.ledger_key,
-                *VALID_LIVE_PRODUCTS,
-                "est_micro_inr",
-                "seq",
-                "last_ts_ms",
-            ]
-        )
-        expected_len = len(VALID_LIVE_PRODUCTS) + 3
-        if not isinstance(result, list) or len(result) != expected_len:
-            raise LedgerUnavailableError("Budget ledger HMGET returned unexpected shape.")
-        meta_slice = result[len(VALID_LIVE_PRODUCTS):]
-        if any(v is not None for v in result) and any(v is None for v in meta_slice):
-            raise LedgerUnavailableError("Budget ledger metadata is incomplete or corrupted.")
+        result = self._post_command(["EVAL", _UPSTASH_READ_LUA, 1, self.ledger_key])
+        expected_len = 1 + len(VALID_LIVE_PRODUCTS) + 3
+        if not isinstance(result, list) or len(result) < 2:
+            raise LedgerUnavailableError("Budget ledger state read returned unexpected shape.")
+        status = result[0]
+        if status == "ERR":
+            raise LedgerUnavailableError(
+                "Budget ledger state is corrupt, incomplete, or unexpectedly expiring; failing closed."
+            )
+        if status not in ("ABSENT", "OK") or len(result) != expected_len:
+            raise LedgerUnavailableError("Budget ledger state read returned unexpected shape.")
+        values = result[1:]
+        meta_slice = values[len(VALID_LIVE_PRODUCTS):]
         counts = {
-            prod: _parse_strict_nonneg_int(result[idx], field_name=prod, allow_none=True)
+            prod: _parse_strict_nonneg_int(values[idx], field_name=prod, allow_none=False)
             for idx, prod in enumerate(VALID_LIVE_PRODUCTS)
         }
-        est_micro = _parse_strict_nonneg_int(meta_slice[0], field_name="est_micro_inr", allow_none=True)
-        seq = _parse_strict_nonneg_int(meta_slice[1], field_name="seq", allow_none=True)
-        last_ts_ms = _parse_strict_nonneg_int(meta_slice[2], field_name="last_ts_ms", allow_none=True)
+        est_micro = _parse_strict_nonneg_int(meta_slice[0], field_name="est_micro_inr", allow_none=False)
+        seq = _parse_strict_nonneg_int(meta_slice[1], field_name="seq", allow_none=False)
+        last_ts_ms = _parse_strict_nonneg_int(meta_slice[2], field_name="last_ts_ms", allow_none=False)
+        if status == "ABSENT" and (
+            any(v != 0 for v in counts.values()) or est_micro != 0 or seq != 0 or last_ts_ms != 0
+        ):
+            raise LedgerUnavailableError("Budget ledger returned inconsistent ABSENT state.")
         return UpstashRedisState(
             counts=counts,
             est_micro_inr=est_micro,

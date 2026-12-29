@@ -8,19 +8,21 @@
   "source_application_commit": "b816ec19cac987a6f49fcf13d32549f22d7f1987",
   "proposed_release_title": "Viveka AI — Intelligence with Judgment | Sarvam Hackathon Release",
   "proposed_version_tag": "v2.0.0-rc1",
-  "pending_cp44_deployment": {
-    "final_approved_application_commit": "PENDING_CP44",
-    "final_public_https_url": "PENDING_CP44",
-    "hosting_provider": "PENDING_CP44",
-    "public_offline_verification_status": "PENDING_CP44",
-    "authorized_live_verification_status": "PENDING_CP44",
-    "judge_access_delivery_method": "PENDING_CP44_PRIVATE_CHANNEL_ONLY"
+  "deployment_status": {
+    "final_approved_application_commit": "4d89f1c93a374bc6bc0a003b3cad28db706a57bc (CP47-R remediation branch pending push approval)",
+    "final_public_https_url": "https://viveka-ai-lyart.vercel.app",
+    "playground_url": "https://viveka-ai-lyart.vercel.app/playground",
+    "backend_url": "https://viveka-ai-v2.onrender.com",
+    "hosting_provider": "Vercel Hobby (frontend) + Render Free (Python Docker backend) + Upstash Redis Free (Mode B atomic Lua ledger)",
+    "public_offline_verification_status": "LIVE_MODE_A_OFFLINE_ONLY",
+    "authorized_live_verification_status": "GATED_NOT_ACTIVATED",
+    "judge_access_delivery_method": "PRIVATE_CHANNEL_ONLY_IF_MODE_B_APPROVED"
   },
-  "pending_cp43_video": {
+  "demo_film": {
     "local_production_dir": "Viveka AI Film/CP43-Final-Production/",
     "local_export_duration_s": 180.0,
-    "final_cinematic_video_approval": "PENDING_OWNER_LISTENING_ACCEPTANCE",
-    "public_cinematic_video_url": "PENDING_CP43_HOSTING",
+    "final_cinematic_video_approval": "PUBLISHED_EXTERNAL_GOOGLE_DRIVE_LINK",
+    "public_cinematic_video_url": "https://drive.google.com/file/d/1ETozWBSnp2-Ck-hFbi6Dkn48x0PPwFhu/view?usp=sharing",
     "approved_video_thumbnail": "assets/release/viveka-film-thumbnail.png"
   },
   "release_matched_test_results": {
@@ -28,7 +30,7 @@
     "cp41_frontend_unit_tests": "11 passed, 0 failed",
     "cp41_frontend_build": "PASS (tsc --noEmit && vite build)",
     "cp42_chrome_cdp_journeys": "14/14 passed",
-    "cp45_final_release_retest": "PENDING_CP44_RECONCILIATION"
+    "cp45_final_release_retest": "CP47-R: 42 passed, 7 skipped (focused offline pytest), 6/6 real Redis 7 Lua tests, 13/13 frontend unit tests, build PASS"
   },
   "preserved_holds": {
     "approved_plan_sha256": null,

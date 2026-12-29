@@ -4,8 +4,10 @@
 
 | Mode | Access | Network / Credentials | What Judges See |
 | --- | --- | --- | --- |
-| **Offline Public Exploration** | `http://127.0.0.1:8790` (local) · *CP44 public URL pending* | **Zero API key, zero live calls** | Curated 33-fixture Playground, Story, Lab, Showcase, Languages, Research, Guided Demo, scripted Voice preview. Unmatched custom prompts honestly return `UNAVAILABLE`. |
-| **Authorized Live Mode** | *CP44 deployment pending* | Server-side `SARVAM_API_KEY` + private `LIVE_ACCESS_TOKEN` *(never published in README)* | Real `sarvam-prism`, `sarvam-105b`, `saaras:v4`, `bulbul:v4-flash`, and (if explicitly enabled) `sarvam-vision-v1` under strict durable budgets. |
+| **Offline Public Exploration** | [`https://viveka-ai-lyart.vercel.app`](https://viveka-ai-lyart.vercel.app) · [`/playground`](https://viveka-ai-lyart.vercel.app/playground) (or local `http://127.0.0.1:8790`) | **Zero API key, zero live calls** | Curated 33-fixture Playground, Story, Lab, Showcase, Languages, Research, Guided Demo, scripted Voice preview. Unmatched custom prompts honestly return `UNAVAILABLE`. |
+| **Authorized Live Mode (Separately Gated)** | Same Vercel UI paired with `https://viveka-ai-v2.onrender.com` *(currently live in Mode A offline-only; Mode B not yet activated)* | Server-side `SARVAM_API_KEY` + private `LIVE_ACCESS_TOKEN` *(never published in README)* + Upstash Redis Free durable ledger | Real `sarvam-prism`, `sarvam-105b`, `saaras:v4`, `bulbul:v4-flash`, and (if explicitly enabled) `sarvam-vision-v1` under strict atomic Lua budgets. |
+
+> **Architecture note:** Deployed public hosting uses **Vercel Hobby** (React/Vite frontend), **Render Free** (Python Docker backend, Mode A offline-only by default), and **Upstash Redis Free** (atomic Lua integer micro-INR ledger for separately gated Mode B). Local/disk-backed runs also support POSIX `fcntl.flock` JSONL ledgers.
 
 ## 2. Step-by-Step Walkthrough (9 Steps)
 
@@ -19,15 +21,17 @@
 8. **Explore Voice (`/voice`):** In offline mode, run **Start preview** and click **Verify raw audio blocked** to see fail-closed behavior. In authorized HTTPS live mode, record ≤30 s → confirm transcript → run Prism + 105B → play approved Bulbul reply.
 9. **Explore Reliability Lab (`/lab`) & Story (`/stories/transfer`):** Play *The ₹10,000 Misunderstanding* (`1×`/`2×`, captions `EN`/`TA`/`HI`/`KN`, Accept/Clarify/Escalate branches) and adjust `T` and target coverage (`80%`/`90%`/`95%`) in the Lab — all clearly labeled **`Synthetic demonstration`**.
 
-## 3. Cinematic Film Status *(CP43 — Pending Final Acceptance & Public URL)*
+## 3. Product Demo Film *(03:00 · 1080p · External Google Drive Link)*
 
 <p align="center">
-  <img src="../assets/release/viveka-film-thumbnail.png" alt="Viveka AI Final Cinematic Product Film Thumbnail (pending final acceptance)" width="680" />
+  <a href="https://drive.google.com/file/d/1ETozWBSnp2-Ck-hFbi6Dkn48x0PPwFhu/view?usp=sharing" target="_blank" rel="noopener noreferrer">
+    <img src="../assets/release/viveka-film-thumbnail.png" alt="Viveka AI Product Film Thumbnail — click to watch on Google Drive" width="680" />
+  </a>
 </p>
 
-- **Production:** Local 180 s 1080p production completed in CP43 (`0` paid API calls).
-- **Status:** Final owner listening acceptance and public video hosting URL are **pending**; large MP4 masters are intentionally excluded from Git.
-- **Labeling distinction:** The film combines conceptual crystalline opening/closing footage, real offline app screen captures, prerecorded live evidence screenshots (CP40-L/CP41-P), and a short authentic live Bulbul Kannada audio excerpt.
+- **Public Demo Film:** [`https://drive.google.com/file/d/1ETozWBSnp2-Ck-hFbi6Dkn48x0PPwFhu/view?usp=sharing`](https://drive.google.com/file/d/1ETozWBSnp2-Ck-hFbi6Dkn48x0PPwFhu/view?usp=sharing) (`180 s` `1080p`, hosted externally on Google Drive; large MP4 masters are intentionally excluded from Git).
+- **Also accessible in-app:** The Home page **Watch Demo** button opens this external Google Drive link directly without adding automatic network requests on offline page load; the local poster remains available as an optional thumbnail preview.
+- **Labeling distinction:** The film combines conceptual crystalline opening/closing footage, real offline app screen captures, prerecorded live evidence screenshots (CP40-L/CP41-P), and a short authentic live Bulbul Kannada audio excerpt (raw Bulbul audio is not redistributed separately per `C-04`).
 
 ## 4. Genuine Screenshot Inventory & Evidence Labels
 

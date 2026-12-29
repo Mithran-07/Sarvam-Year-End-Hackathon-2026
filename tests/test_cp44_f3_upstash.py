@@ -43,6 +43,8 @@ from conformaindic.viveka_live import (
     MICRO_INR_PER_INR,
     UpstashRedisLedger,
     VALID_LIVE_PRODUCTS,
+    _UPSTASH_READ_LUA,
+    _UPSTASH_RESERVE_LUA,
     _inr_to_micro_inr_ceil,
     _inr_to_micro_inr_floor,
     validate_upstash_ledger_key,
@@ -71,6 +73,8 @@ class SimulatedUpstashStore:
         self._lock = threading.Lock()
         self._backing_path = backing_path
         self.hashes: dict[str, dict[str, str]] = {}
+        self.ttls: dict[str, int] = {}
+        self.non_hash_keys: set[str] = set()
         self.requests: list[list[Any]] = []
         self.fail_next_eval: Exception | None = None
         self.commit_then_fail_next_eval: Exception | None = None
@@ -118,63 +122,104 @@ class SimulatedUpstashStore:
             return {"result": self._with_lock(do_hmget)}
 
         if op == "EVAL":
-            _script, numkeys, key = cmd[1], cmd[2], cmd[3]
+            script, numkeys, key = cmd[1], cmd[2], cmd[3]
             assert numkeys == 1 and isinstance(numkeys, int)
+
+            def parse_strict_int(val: str | None) -> int | None:
+                if val is None or not isinstance(val, str) or not val.isascii() or not val.isdigit():
+                    return None
+                n = int(val)
+                return n if 0 <= n <= 9_007_199_254_740_991 else None
+
+            if script == _UPSTASH_READ_LUA:
+                def do_read(store: dict[str, dict[str, str]]) -> list[str]:
+                    if key in self.ttls and self.ttls[key] >= 0:
+                        return ["ERR", "CORRUPT_LEDGER"]
+                    if key in self.non_hash_keys:
+                        return ["ERR", "CORRUPT_LEDGER"]
+                    if key not in store:
+                        return ["ABSENT", "0", "0", "0", "0", "0", "0", "0", "0"]
+                    h = store[key]
+                    if not h:
+                        return ["ERR", "CORRUPT_LEDGER"]
+                    out = ["OK"]
+                    for field in (*VALID_LIVE_PRODUCTS, "est_micro_inr", "seq", "last_ts_ms"):
+                        n = parse_strict_int(h.get(field))
+                        if n is None:
+                            return ["ERR", "CORRUPT_LEDGER"]
+                        out.append(str(n))
+                    return out
+
+                return {"result": self._with_lock(do_read)}
+
+            assert script == _UPSTASH_RESERVE_LUA
             product, limit_s, reserve_s, has_cap_s, cap_s, now_s, expires_s, ts_utc = cmd[4:12]
 
             def do_eval(store: dict[str, dict[str, str]]) -> list[str]:
                 if product not in VALID_LIVE_PRODUCTS:
                     return ["ERR", "INVALID_PRODUCT"]
-                h = store.setdefault(key, {})
-
-                def parse_int(val: str | None) -> int | None:
-                    if val is None:
-                        return 0
-                    if not isinstance(val, str) or not val.isascii() or not val.isdigit():
-                        return None
-                    n = int(val)
-                    return n if 0 <= n <= 9_007_199_254_740_991 else None
-
-                limit = parse_int(limit_s)
-                reserve_micro = parse_int(reserve_s)
-                has_cap = parse_int(has_cap_s)
-                cap_micro = parse_int(cap_s)
-                now_ms = parse_int(now_s)
-                expires_ms = parse_int(expires_s)
+                limit = parse_strict_int(limit_s)
+                reserve_micro = parse_strict_int(reserve_s)
+                has_cap = parse_strict_int(has_cap_s)
+                cap_micro = parse_strict_int(cap_s)
+                now_ms = parse_strict_int(now_s)
+                expires_ms = parse_strict_int(expires_s)
                 if None in (limit, reserve_micro, has_cap, cap_micro, now_ms, expires_ms):
                     return ["ERR", "INVALID_ARGS"]
                 assert limit is not None and reserve_micro is not None and has_cap is not None
                 assert cap_micro is not None and now_ms is not None and expires_ms is not None
+                if has_cap not in (0, 1) or (has_cap == 1 and cap_micro <= 0):
+                    return ["ERR", "INVALID_ARGS"]
 
-                raw_last = h.get("last_ts_ms")
-                raw_spent = h.get("est_micro_inr")
-                raw_seq = h.get("seq")
-                if h and any(v is None for v in (raw_last, raw_spent, raw_seq)):
+                if key in self.ttls and self.ttls[key] >= 0:
                     return ["ERR", "CORRUPT_LEDGER"]
-                for p_name in VALID_LIVE_PRODUCTS:
-                    if parse_int(h.get(p_name)) is None:
+                if key in self.non_hash_keys:
+                    return ["ERR", "CORRUPT_LEDGER"]
+
+                if key not in store:
+                    counts = {p_name: 0 for p_name in VALID_LIVE_PRODUCTS}
+                    used = 0
+                    spent_micro = 0
+                    seq = 0
+                    last_ts_ms = 0
+                else:
+                    h = store[key]
+                    if not h:
                         return ["ERR", "CORRUPT_LEDGER"]
-                last_ts_ms = parse_int(raw_last)
-                spent_micro = parse_int(raw_spent)
-                seq = parse_int(raw_seq)
-                used = parse_int(h.get(product))
-                if None in (last_ts_ms, spent_micro, seq, used):
-                    return ["ERR", "CORRUPT_LEDGER"]
-                assert last_ts_ms is not None and spent_micro is not None and seq is not None and used is not None
+                    counts = {}
+                    for p_name in VALID_LIVE_PRODUCTS:
+                        p_val = parse_strict_int(h.get(p_name))
+                        if p_val is None:
+                            return ["ERR", "CORRUPT_LEDGER"]
+                        counts[p_name] = p_val
+                    used = counts[product]
+                    spent_raw = parse_strict_int(h.get("est_micro_inr"))
+                    seq_raw = parse_strict_int(h.get("seq"))
+                    last_raw = parse_strict_int(h.get("last_ts_ms"))
+                    if None in (spent_raw, seq_raw, last_raw):
+                        return ["ERR", "CORRUPT_LEDGER"]
+                    assert spent_raw is not None and seq_raw is not None and last_raw is not None
+                    spent_micro = spent_raw
+                    seq = seq_raw
+                    last_ts_ms = last_raw
 
                 eff_now = max(now_ms, last_ts_ms)
                 if expires_ms > 0 and eff_now >= expires_ms:
                     return ["DENY", "AUTHORIZATION_EXPIRED", str(used), str(spent_micro)]
                 if used >= limit:
                     return ["DENY", "SESSION_BUDGET_CAP", str(used), str(spent_micro)]
+                if spent_micro > (9_007_199_254_740_991 - reserve_micro) or seq >= 9_007_199_254_740_991 or used >= 9_007_199_254_740_991:
+                    return ["ERR", "CORRUPT_LEDGER"]
                 new_spent = spent_micro + reserve_micro
                 if has_cap == 1 and new_spent > cap_micro:
                     return ["DENY", "GLOBAL_SPEND_CAP", str(used), str(spent_micro)]
                 new_used = used + 1
                 new_seq = seq + 1
-                h.update(
+                counts[product] = new_used
+                h_target = store.setdefault(key, {})
+                h_target.update(
                     {
-                        product: str(new_used),
+                        **{p_name: str(counts[p_name]) for p_name in VALID_LIVE_PRODUCTS},
                         "est_micro_inr": str(new_spent),
                         "seq": str(new_seq),
                         "last_ts_ms": str(eff_now),
@@ -204,11 +249,15 @@ class SimulatedUpstashStore:
                     resp = self.override_response
                     self.override_response = None
                     return resp
-                if cmd[0] == "EVAL" and self.fail_next_eval is not None:
+                if cmd[0] == "EVAL" and cmd[1] == _UPSTASH_RESERVE_LUA and self.fail_next_eval is not None:
                     exc = self.fail_next_eval
                     self.fail_next_eval = None
                     raise exc
-                commit_exc = self.commit_then_fail_next_eval if cmd[0] == "EVAL" else None
+                commit_exc = (
+                    self.commit_then_fail_next_eval
+                    if cmd[0] == "EVAL" and cmd[1] == _UPSTASH_RESERVE_LUA
+                    else None
+                )
                 if commit_exc is not None:
                     self.commit_then_fail_next_eval = None
             body = self._execute(cmd)
@@ -423,8 +472,8 @@ def test_upstash_ambiguous_failure_fail_closed_zero_retry_and_no_fallback() -> N
     assert sarvam_calls == []  # Zero Sarvam calls when reservation confirmation failed
     assert MOCK_REDIS_TOKEN not in json.dumps(r1)
     assert MOCK_API_KEY not in json.dumps(r1)
-    # Exactly 1 EVAL sent (zero retries) after initial HMGET sync
-    assert sum(1 for c in store.requests if c[0] == "EVAL") == 1
+    # Exactly 1 reserve EVAL sent (zero retries) after initial atomic read EVAL sync
+    assert sum(1 for c in store.requests if c[0] == "EVAL" and c[1] == _UPSTASH_RESERVE_LUA) == 1
     # Committed count persisted in Redis (conservatively burned 1 slot; never bypassed)
     st_caps, caps = ctrl.capabilities()
     assert st_caps == 200 and caps["calls_used"]["prism"] == 1
@@ -568,6 +617,8 @@ def test_upstash_concurrency_restart_persistence_and_expiry(tmp_path: Path) -> N
         http_client=store.make_client(),
     )
     with pytest.raises(LedgerUnavailableError):
+        partial_ledger.read_state()
+    with pytest.raises(LedgerUnavailableError):
         partial_ledger.reserve(
             product="prism",
             limit=5,
@@ -576,7 +627,85 @@ def test_upstash_concurrency_restart_persistence_and_expiry(tmp_path: Path) -> N
             expires_at=time.time() + 3600,
         )
 
+    # Populated ledger missing sibling product counters (legacy partial layout) must fail closed.
+    for missing_prod in VALID_LIVE_PRODUCTS:
+        incomplete_key = f"missing:{missing_prod}"
+        row = {p: "0" for p in VALID_LIVE_PRODUCTS}
+        row.update({"est_micro_inr": "50000", "seq": "1", "last_ts_ms": "1000"})
+        del row[missing_prod]
+        store.hashes[incomplete_key] = row
+        inc_ledger = UpstashRedisLedger(
+            rest_url=MOCK_REDIS_URL,
+            rest_token=MOCK_REDIS_TOKEN,
+            ledger_key=incomplete_key,
+            http_client=store.make_client(),
+        )
+        with pytest.raises(LedgerUnavailableError):
+            inc_ledger.read_state()
+        with pytest.raises(LedgerUnavailableError):
+            inc_ledger.reserve(
+                product=missing_prod,
+                limit=5,
+                reserve_micro_inr=50_000,
+                max_global_micro_inr=1_000_000,
+                expires_at=time.time() + 3600,
+            )
+
+    # Populated ledger with expiring TTL, non-hash type, or junk-only field must fail closed.
+    store.hashes["ttl:key"] = {
+        **{p: "0" for p in VALID_LIVE_PRODUCTS},
+        "est_micro_inr": "0",
+        "seq": "0",
+        "last_ts_ms": "1000",
+    }
+    store.ttls["ttl:key"] = 60_000
+    ttl_ledger = UpstashRedisLedger(
+        rest_url=MOCK_REDIS_URL,
+        rest_token=MOCK_REDIS_TOKEN,
+        ledger_key="ttl:key",
+        http_client=store.make_client(),
+    )
+    with pytest.raises(LedgerUnavailableError):
+        ttl_ledger.read_state()
+    with pytest.raises(LedgerUnavailableError):
+        ttl_ledger.reserve(
+            product="prism",
+            limit=5,
+            reserve_micro_inr=50_000,
+            max_global_micro_inr=1_000_000,
+            expires_at=time.time() + 3600,
+        )
+
+    store.hashes["junk:key"] = {"unrelated": "1"}
+    junk_ledger = UpstashRedisLedger(
+        rest_url=MOCK_REDIS_URL,
+        rest_token=MOCK_REDIS_TOKEN,
+        ledger_key="junk:key",
+        http_client=store.make_client(),
+    )
+    with pytest.raises(LedgerUnavailableError):
+        junk_ledger.read_state()
+
+    store.non_hash_keys.add("wrongtype:key")
+    wt_ledger = UpstashRedisLedger(
+        rest_url=MOCK_REDIS_URL,
+        rest_token=MOCK_REDIS_TOKEN,
+        ledger_key="wrongtype:key",
+        http_client=store.make_client(),
+    )
+    with pytest.raises(LedgerUnavailableError):
+        wt_ledger.read_state()
+    with pytest.raises(LedgerUnavailableError):
+        wt_ledger.reserve(
+            product="prism",
+            limit=5,
+            reserve_micro_inr=50_000,
+            max_global_micro_inr=1_000_000,
+            expires_at=time.time() + 3600,
+        )
+
     store.hashes["sibling:key"] = {
+        **{p: "0" for p in VALID_LIVE_PRODUCTS},
         "last_ts_ms": "1000",
         "est_micro_inr": "50000",
         "seq": "1",

@@ -29,11 +29,11 @@ export function DemoPosterModal({
       className="modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="Product film preview — footage pending"
+      aria-label="Product film preview — Viveka AI"
       onClick={onClose}
     >
       <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-        <div className="poster-card" style={{ borderRadius: 0, border: 0 }}>
+        <div className="poster-card" style={{ borderRadius: 0, border: 0, maxWidth: "none" }}>
           <img src={DEMO_MEDIA_CONFIG.posterUrl} alt="Viveka AI product film preview artwork — railway station at dusk" />
           <div className="poster-overlay">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
@@ -51,35 +51,47 @@ export function DemoPosterModal({
 
             <div>
               <span className="eyebrow" style={{ color: "#83ebd1" }}>
-                PRODUCT FILM / PREVIEW ARTWORK
+                PRODUCT FILM / EXTERNAL GOOGLE DRIVE LINK
               </span>
               <h2 style={{ margin: "8px 0 10px", fontSize: "clamp(28px, 4vw, 48px)", lineHeight: 1.06, letterSpacing: "-0.03em" }}>
                 Intelligence with judgment.
               </h2>
-              <p style={{ margin: "0 0 18px", maxWidth: 460, color: "#e5eef0", fontSize: 16 }}>
-                The final product film isn't attached yet. Explore the interactive guided walkthrough of the ₹10,000 story instead.
+              <p style={{ margin: "0 0 18px", maxWidth: 520, color: "#e5eef0", fontSize: 14.5, lineHeight: 1.55 }}>
+                {DEMO_MEDIA_CONFIG.disclosure}
               </p>
-              <button
-                type="button"
-                className="btn btn-white"
-                onClick={() => {
-                  onClose();
-                  onStartGuidedDemo();
-                }}
-              >
-                Start guided demo · 2½ min
-              </button>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+                {DEMO_MEDIA_CONFIG.publicFilmUrl && (
+                  <a
+                    href={DEMO_MEDIA_CONFIG.publicFilmUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-white"
+                  >
+                    Watch Demo · 03:00 ↗
+                  </a>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-dark"
+                  onClick={() => {
+                    onClose();
+                    onStartGuidedDemo();
+                  }}
+                >
+                  Start guided demo · 2½ min
+                </button>
+              </div>
             </div>
 
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, fontSize: 13, color: "#d7e3e8" }}>
-              <span>--:-- / {DEMO_MEDIA_CONFIG.durationLabel}</span>
-              <span>CC Captions and transcript pending</span>
+              <span>{DEMO_MEDIA_CONFIG.durationLabel} (external)</span>
+              <span>No embedded VTT captions</span>
               <button
                 type="button"
                 className="btn btn-dark btn-sm"
                 onClick={() => setShowTranscript((v) => !v)}
               >
-                {showTranscript ? "Hide demo outline" : "Demo outline ↗"}
+                {showTranscript ? "Hide film outline" : "Film outline ↗"}
               </button>
             </div>
           </div>
@@ -87,7 +99,7 @@ export function DemoPosterModal({
 
         {showTranscript && (
           <div style={{ padding: 24, borderTop: "1px solid var(--stage-rule)" }}>
-            <h3 style={{ margin: "0 0 12px", fontSize: 16 }}>Planned film outline (footage pending)</h3>
+            <h3 style={{ margin: "0 0 12px", fontSize: 16 }}>Film overview (not a verbatim transcript)</h3>
             <ul style={{ margin: 0, paddingLeft: 18, color: "#d7e3e8", display: "grid", gap: 8, fontSize: 14 }}>
               {DEMO_MEDIA_CONFIG.transcript.map((item) => (
                 <li key={item.time}>

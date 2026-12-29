@@ -6,6 +6,9 @@
 
 | Layer | Revision / Checkpoint | Exact Command / Method | Result | Scope |
 | --- | --- | --- | --- | --- |
+| **CP47-R Real Redis 7 Lua Ledger** | `release/cp47r-redis-judge-closure` | `VIVEKA_TEST_REDIS_ADDR=127.0.0.1:16379 pytest -v tests/test_cp47r_real_redis7.py` + `docker restart` AOF check | **`6 passed` + restart persistence `OK`** | Real `redis:7.4.10` (`redis:7-alpine`): absent init & no-write DENY, missing counter fail-closed, legacy partial hash fail-closed, corrupt/wrong-type/expiring/overflow fail-closed, 16-thread & 2-process atomic contention, `403` clock-rollback expiry, default key constant check. |
+| **CP47-R Focused Backend Regressions** | `release/cp47r-redis-judge-closure` | `pytest -v tests/test_cp44_f3_upstash.py tests/test_cp44_deployment.py tests/test_cp40_live_integration.py tests/test_cp41_release_readiness.py tests/test_cp20r_public_release.py tests/test_cp33p_polish.py tests/test_cp35r_claims.py tests/test_cp47r_real_redis7.py` | **`42 passed, 7 skipped` (`17.68s`)** | `6` skips = `test_cp47r_real_redis7.py` (opt-in env var; run separately against real Redis 7 above), `1` skip = `pypdf` not installed in local conda base. Zero failures; `test_cp20r_public_release.py` secret scan & README link checks passed. |
+| **CP47-R Frontend Unit, Build & CDP** | `release/cp47r-redis-judge-closure` | `npm run typecheck && npm run test:unit && npm run build` + Chrome CDP check | **`13/13` unit tests, build `PASS`, `0` external requests** | Watch Demo opens Google Drive film in new tab (`noopener noreferrer`), poster thumbnail preserved with `C-04` disclosure, `0` console errors, `0` overflow at `1440`/`390`. |
 | **Python Regression Suite** | CP41 (`b816ec1` base) | `PYTHONPATH=src python3 -m pytest -q` | **`1,209 passed, 7 skipped` (`60.47s`)** | Unit, integration, governance, adversarial, multi-process `fcntl.flock` ledger, pre-auth body rejection, brute-force throttle, non-finite spend cap, worker-digest pins. |
 | **Historical Codex Recovery Suite** | Reported pre-CP45 | Historical report reference | `1,218 passed, 7 skipped` *(historical — not re-run in CP45)* | Retained solely as historical reference; not claimed as a CP45 run. |
 | **Frontend Unit Tests** | CP41 / CP42 (`b816ec1`) | `cd frontend && npm run test:unit` | **`11 passed, 0 failed`** | `labMath.test.ts` & `scientificHelpers.test.ts` (temperature shift text, conformal target binding, locale persistence, calibration math). |
@@ -25,8 +28,7 @@
 ## 3. Not Yet Verified (Honest Gaps)
 
 - **Owner-confirmed live Safari acceptance:** Pending (Private Browsing `localStorage` fallback, `audio/mp4` mic recording, `pointercapture` Showcase drag).
-- **Independent public hosted verification:** Pending **CP44** deployment.
+- **Live Mode B activation & post-deploy check:** Pending owner approval after CP47-R push/redeploy (public offline preview at `https://viveka-ai-lyart.vercel.app` and demo film on Google Drive are already published).
 - **Native-speaker localization review:** Pending for draft Tamil, Hindi, and Kannada UI copy and story captions.
 - **Empirical held-out benchmark evaluation:** Pending (`APPROVED_PLAN_SHA256 = None`, `0/11` certified languages).
 - **Human usability protocol:** `NOT_EXECUTED` (`docs/CP34-HUMAN-USABILITY.md`).
-- **Cinematic film acceptance & public link:** Pending **CP43** final acceptance.

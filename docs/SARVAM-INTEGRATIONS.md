@@ -27,7 +27,7 @@
 - **Odia locale-code split:** `od-IN` on REST STT/TTS/Translate/Document AI vs. `or-IN` on Dictate (`/v2/dictate`).
 - **Prism `confidence` vs. `probabilities[choice]`:** For `K` options, `confidence = (p_top - 1/K) / (1 - 1/K)`. Viveka AI gates strictly on raw `probabilities[choice]`.
 - **Sarvam 105B reasoning budget:** Early smoke tests with small token limits exhausted budget during reasoning; setting `reasoning_effort="none"` and `max_tokens=512` resolved it while rejecting `finish_reason="length"`.
-- **No programmatic credit-balance endpoint:** Public Sarvam API docs expose no balance query endpoint; spending controls therefore rely on durable local pre-send JSONL reservations (`fcntl.flock`) + owner dashboard verification.
+- **No programmatic credit-balance endpoint:** Public Sarvam API docs expose no balance query endpoint; spending controls therefore rely on durable pre-send reservations (Upstash Redis atomic Lua ledger on Render Free, or local `fcntl.flock` JSONL ledger on disk-backed runs) + owner dashboard verification.
 
 ## Primary Evidence References
 

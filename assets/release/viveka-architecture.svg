@@ -17,7 +17,7 @@
     <rect x="0.75" y="0.75" width="1198.5" height="538.5" rx="17.25" fill="none" stroke="#234147" stroke-width="1.5"/>
 
     <!-- Header -->
-    <text x="36" y="42" font-size="11" font-weight="700" fill="#54D6B5" letter-spacing="0.14em">VERIFIED SOURCE ARCHITECTURE · ZERO INVENTED INFRASTRUCTURE</text>
+    <text x="36" y="42" font-size="11" font-weight="700" fill="#54D6B5" letter-spacing="0.14em">VERCEL HOBBY · RENDER FREE · UPSTASH REDIS FREE</text>
     <text x="36" y="70" font-size="23" font-weight="700" fill="#FBF9F4">Viveka AI — Dual-Mode Application &amp; Provider Boundary</text>
 
     <!-- Column 1: Frontend -->
@@ -62,9 +62,9 @@
     <text x="342" y="315" font-size="10" fill="#9CB6BA">/api/v2/live/* · remote bind guard</text>
 
     <rect x="330" y="334" width="224" height="68" rx="8" fill="#17333A" stroke="#2D5A62"/>
-    <text x="342" y="354" font-size="12" font-weight="600" fill="#FBF9F4">Durable JSONL Ledger</text>
-    <text x="342" y="370" font-size="10.5" fill="#9CB6BA">fcntl.flock exclusive/shared lock</text>
-    <text x="342" y="385" font-size="10" fill="#E8BE78">Pre-send fsync · INR cap · 0 retries</text>
+    <text x="342" y="354" font-size="12" font-weight="600" fill="#FBF9F4">Durable Budget Ledger</text>
+    <text x="342" y="370" font-size="10.2" fill="#9CB6BA">Upstash Redis Lua (Render Free)</text>
+    <text x="342" y="385" font-size="10" fill="#E8BE78">or fcntl.flock JSONL (local/disk)</text>
 
     <!-- Column 3: Core Pipeline -->
     <rect x="612" y="102" width="268" height="316" rx="14" fill="#11262B" stroke="#285057" stroke-width="1.4"/>
@@ -123,9 +123,9 @@
 
     <!-- Footer Legend -->
     <rect x="36" y="440" width="1128" height="68" rx="12" fill="#0F2227" stroke="#234147"/>
-    <text x="58" y="468" font-size="11.5" font-weight="600" fill="#FBF9F4">Key Architectural Invariant:</text>
-    <text x="230" y="468" font-size="11.5" fill="#B6C7CF">No external database, message queue, or microservice cluster exists in this repository. All persistence is local file-based JSONL</text>
-    <text x="58" y="489" font-size="11.5" fill="#B6C7CF">guarded by POSIX file locks (fcntl.flock) + fsync. Hosting layer details are pending CP44 deployment confirmation. Legacy Streamlit UI remains archived in src/conformaindic/ui/.</text>
+    <text x="58" y="468" font-size="11.5" font-weight="600" fill="#FBF9F4">Deployed Architecture:</text>
+    <text x="206" y="468" font-size="11.2" fill="#B6C7CF">Vercel Hobby (offline-preview frontend) + Render Free (Python Docker backend, Mode A active) + Upstash Redis Free</text>
+    <text x="58" y="489" font-size="11.2" fill="#B6C7CF">(atomic Lua micro-INR ledger for separately gated Mode B; local/disk runs also support fcntl.flock JSONL). Legacy Streamlit UI archived.</text>
 
     <!-- Legend pills -->
     <circle cx="910" cy="46" r="5" fill="#54D6B5"/>

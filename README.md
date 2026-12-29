@@ -13,9 +13,15 @@
 
 <p align="center">
   <sub>
-    <strong>Live App (CP44):</strong> Pending final public deployment confirmation &nbsp;|&nbsp;
-    <strong>Legacy Offline Baseline:</strong> <a href="https://conformaindic.streamlit.app">conformaindic.streamlit.app</a> &nbsp;|&nbsp;
-    <strong>Cinematic Film (CP43):</strong> Final acceptance &amp; public hosting pending
+    <strong>Public App (Offline Preview):</strong> <a href="https://viveka-ai-lyart.vercel.app">viveka-ai-lyart.vercel.app</a> &nbsp;|&nbsp;
+    <strong>Playground:</strong> <a href="https://viveka-ai-lyart.vercel.app/playground">/playground</a> &nbsp;|&nbsp;
+    <strong>Demo Film (03:00):</strong> <a href="https://drive.google.com/file/d/1ETozWBSnp2-Ck-hFbi6Dkn48x0PPwFhu/view?usp=sharing">Watch on Google Drive</a> &nbsp;|&nbsp;
+    <strong>Legacy Baseline:</strong> <a href="https://conformaindic.streamlit.app">conformaindic.streamlit.app</a>
+  </sub>
+</p>
+<p align="center">
+  <sub>
+    <em>Public app is offline-preview capable (keyless, zero live calls by default). Live Sarvam access (Mode B) is separately gated behind private authorization, Upstash Redis budget checks, and owner activation.</em>
   </sub>
 </p>
 
@@ -34,7 +40,7 @@ Viveka AI reframes multilingual intent classification as a **decision-reliabilit
 - **Pauses for clarification or human review** when evidence is narrow, uncertified, or conflicting.
 - **Keeps advisory explanations strictly non-overriding** and blocks unauthorized external actions (`can_execute_external_action = False`).
 
-> **Evidence Posture:** Viveka AI runs **keyless and offline by default** with clearly labeled fixtures and synthetic illustrations. Live Sarvam pathways exist behind server-side authentication, durable `fcntl.flock` budget ledgers, and explicit user consent. **Live predictions remain uncertified** (`APPROVED_PLAN_SHA256 = None`, `0/11` languages empirically certified).
+> **Evidence Posture:** Viveka AI runs **keyless and offline by default** with clearly labeled fixtures and synthetic illustrations. The deployed stack pairs **Vercel Hobby** (React/Vite frontend), **Render Free** (Python Docker backend, currently live in Mode A offline-only), and **Upstash Redis Free** (atomic Lua integer micro-INR ledger for separately gated Mode B live access). Local/disk-backed live runs also support POSIX `fcntl.flock` JSONL ledgers. **Live predictions remain uncertified** (`APPROVED_PLAN_SHA256 = None`, `0/11` languages empirically certified).
 
 ---
 
@@ -68,7 +74,7 @@ Every request evaluated in Viveka AI follows a deterministic, fail-closed pipeli
 6. **Clarification:** Offers grounded top-2 options, *"Both / multiple parts apply"*, and *"None of these — needs manual review"*. Clarification is recorded separately and never promotes `REVIEW` to `ACCEPT`.
 7. **Human Review & Receipt:** Produces an **unsigned canonical SHA-256 JSON receipt** for local consistency checking and optional `bulbul:v4-flash` spoken explanation from an approved script (`C-04` non-publication rule). External actions remain permanently disabled.
 
-*Future capabilities (held-out empirical benchmark certification, native-reviewed localization across all screens, and hosted judge access confirmation via CP44) are kept distinct from implemented functionality.*
+*Future capabilities (held-out empirical benchmark certification, native-reviewed localization across all screens, and owner-gated Mode B live judge activation) are kept distinct from implemented functionality.*
 
 ---
 
@@ -92,7 +98,7 @@ Every request evaluated in Viveka AI follows a deterministic, fail-closed pipeli
 
 1. **Open Viveka AI Home (`/`)** — Observe the emerald V-prism landing experience, language switcher (`EN`/`TA`/`HI`/`KN`), light/dark toggle, and honest prototype disclosures.
 2. **Select a language** — Switch between English, Tamil (`தமிழ்`), Hindi (`हिन्दी`), and Kannada (`ಕನ್ನಡ`). Locale persists via `localStorage` with private-browsing fallback.
-3. **Analyze an ambiguous request (`/playground`)** — Run a dual-intent scenario (or an authorized live prompt if judge access is provided by CP44; never share private access codes).
+3. **Analyze an ambiguous request ([`/playground`](https://viveka-ai-lyart.vercel.app/playground))** — Run a dual-intent scenario (or an authorized live prompt if separately gated Mode B judge access is enabled; never share private access codes).
 4. **Inspect competing intents** — Compare top-1 vs. runner-up probability bars, top-2 margin, and explicit `REVIEW` status — note `Calibrated: Unavailable`.
 5. **Read the advisory explanation** — Review the `sarvam-105b` note explaining *why* `REVIEW` was emitted, bound to the decision contract with zero override authority.
 6. **Respond to clarification** — Choose an interpretation or *"None of these"*; confirm the original `REVIEW` verdict stays unchanged and inspect/download the unsigned SHA-256 receipt.
@@ -107,14 +113,14 @@ Every request evaluated in Viveka AI follows a deterministic, fail-closed pipeli
 ## System Architecture
 
 <p align="center">
-  <img src="assets/release/viveka-architecture.svg" alt="Viveka AI System Architecture Diagram — React 19 + Vite Frontend, Python HTTP & Auth Layer, Durable JSONL Ledger, Reliability Core, and Sarvam Providers" width="100%" />
+  <img src="assets/release/viveka-architecture.svg" alt="Viveka AI System Architecture Diagram — Vercel Hobby Frontend, Render Free Python Backend, Upstash Redis Free Atomic Lua Ledger (or local JSONL), Reliability Core, and Sarvam Providers" width="100%" />
 </p>
 
 ```mermaid
 flowchart LR
-  UI["React 19 + Vite Frontend\n(frontend/src/)"] -->|"fetch /api/v2/*\n(offline, keyless)"| WA["web_adapter.py\nPUBLIC_OFFLINE_ONLY=1"]
-  UI -.->|"fetch /api/v2/live/*\n(opt-in auth + consent)"| LS["live_server.py\npre-body auth + rate/conc limits"]
-  LS --> LEDGER["Durable JSONL Ledger\nfcntl.flock + fsync"]
+  UI["React 19 + Vite Frontend\n(Vercel Hobby · frontend/src/)"] -->|"fetch /api/v2/*\n(offline, keyless)"| WA["Render Free · web_adapter.py\nMode A: PUBLIC_OFFLINE_ONLY=1"]
+  UI -.->|"fetch /api/v2/live/*\n(separately gated Mode B)"| LS["Render Free · live_server.py\npre-body auth + rate/conc limits"]
+  LS --> LEDGER["Durable Budget Ledger\nUpstash Redis Lua (Render Free)\nor fcntl.flock JSONL (local/disk)"]
   WA --> CORE["Reliability & Governance Core\nviveka_v2_api · decide() · science/"]
   LS --> CORE
   CORE --> FIX["Offline Fixtures\n33 curated + synthetic data"]
@@ -122,7 +128,7 @@ flowchart LR
   CORE --> AUTH["ExecutionAuthorization\ncan_execute_external_action = False"]
 ```
 
-No external database, Redis cache, message queue, or microservice cluster exists in this repository. Hosting topology is pending final **CP44** confirmation. *Full route table and module map:* [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+Deployed topology uses **Vercel Hobby** (`https://viveka-ai-lyart.vercel.app`), **Render Free** (`https://viveka-ai-v2.onrender.com`, currently running Mode A offline-only), and **Upstash Redis Free** (atomic single-key Lua micro-INR ledger for separately gated Mode B — never ephemeral disk on Render Free). Local/disk-backed live runs also support the POSIX `fcntl.flock` JSONL ledger. No SQL database, message queue, or microservice cluster exists. *Full route table and module map:* [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 
 ---
 
@@ -181,12 +187,12 @@ Viveka AI separates three quantities that are frequently conflated in AI reliabi
 | Layer | Technologies Verified from Manifests & Source |
 | --- | --- |
 | **Frontend** | React `19.0`, TypeScript `5.7`, Vite `6.2`, CSS Custom Properties (`tokens.css` / `app.css`), bundled OFL fonts (`@fontsource/inter`, `@fontsource/noto-sans-{tamil,devanagari,kannada}`), Three.js `0.174` (optional 3D showcase component) |
-| **Backend** | Python `3.11+`, standard library `ThreadingHTTPServer`, `httpx >= 0.27`, `numpy >= 1.26`, `scipy >= 1.12`, `pandas >= 2.2`, POSIX `fcntl.flock` durable JSONL ledgers |
+| **Backend** | Python `3.11+` (`3.12` in Docker), standard library `ThreadingHTTPServer`, `httpx >= 0.27`, `numpy >= 1.26`, `scipy >= 1.12`, `pandas >= 2.2` (offline/legacy), Upstash Redis Free atomic Lua ledger (remote Mode B) or POSIX `fcntl.flock` JSONL ledger (local/disk) |
 | **Legacy UI (Preserved)** | Streamlit `>= 1.58`, Altair `>= 5.0` (`streamlit_app.py`, `src/conformaindic/ui/`) |
 | **AI & Language Services** | Sarvam AI (`sarvam-prism`, `sarvam-105b`, `saaras:v4`, `bulbul:v4-flash`, `sarvam-vision-v1`, plus offline adapters for `mayura:v1` & `dictate-v1-2026-11-05`) |
 | **Testing & QA** | `pytest >= 8.0`, Node `--experimental-strip-types --test`, headless Chrome CDP verification scripts (`scripts/cp42_verify_journeys.mjs`, `scripts/visual_regression_v2.mjs`) |
 | **Security** | Constant-time `hmac.compare_digest` token auth, pre-body auth rejection, sliding-window rate limits, auth-failure throttling, bounded concurrency semaphore, CSP, `Permissions-Policy`, opt-in HSTS |
-| **Deployment** | Container-ready Python HTTP server (`web_adapter` / `live_server`) serving built `frontend/dist`; final **CP44** hosting target pending confirmation |
+| **Deployment** | **Vercel Hobby** (`frontend/dist`) + **Render Free** (Python Docker `web_adapter` / gated `live_server`) + **Upstash Redis Free** (durable Lua ledger for Mode B; Mode A offline-only currently active) |
 
 ---
 
@@ -194,8 +200,8 @@ Viveka AI separates three quantities that are frequently conflated in AI reliabi
 
 - **Server-side credentials only:** `SARVAM_API_KEY` and `LIVE_ACCESS_TOKEN` are never sent to the browser, stored in `localStorage`, or written to logs.
 - **Pre-body authentication & brute-force defense:** Missing/invalid tokens return `401` before buffering uploads; per-IP failed-auth throttling blocks token guessing without locking out valid judges.
-- **Rate, concurrency & spend controls:** Sliding-window per-client rate limiter (`429` + `Retry-After`), non-blocking concurrency semaphore, `fcntl.flock` durable JSONL pre-send reservations, finite `LIVE_GLOBAL_MAX_EST_INR` cap, `0` automatic retries, and `504 PROVIDER_TIMEOUT` handling.
-- **Fail-closed remote binding:** `live_server.py` refuses non-loopback binding unless remote opt-in, ≥16-char access token, durable ledger path, and finite positive INR cap are all configured.
+- **Rate, concurrency & spend controls:** Sliding-window per-client rate limiter (`429` + `Retry-After`), non-blocking concurrency semaphore, durable pre-send reservations (Upstash Redis atomic Lua micro-INR ledger with strict schema/TTL/type fail-closed checks on Render Free, or `fcntl.flock` JSONL ledger on local/disk runs), finite `LIVE_GLOBAL_MAX_EST_INR` cap, `0` automatic retries, and `504 PROVIDER_TIMEOUT` handling.
+- **Fail-closed remote binding:** `live_server.py` refuses non-loopback binding unless remote opt-in, ≥16-char access token, a durable ledger (`UPSTASH_REDIS_REST_URL`+`UPSTASH_REDIS_REST_TOKEN` or `LIVE_SESSION_LEDGER_PATH`, never both), expiry timestamp, and finite positive INR cap are all configured.
 - **Untrusted document quarantine & non-override:** Document extracts carry `trusted=False` and injection flags; neither `sarvam-105b` nor `dictate` nor clarification choices can override `decide()` or enable external actions.
 - **Not claimed:** No SOC 2, ISO 27001, HIPAA, GDPR, or production security certification is claimed.
 
@@ -251,7 +257,10 @@ Copy [`.env.example`](.env.example) to `.env` for local live testing (`.env` is 
 | `LIVE_ACCESS_TOKEN` | Remote live (required, ≥16 chars) | Private judge/operator token checked in constant time. |
 | `CONFORMAINDIC_LIVE_MODE` | Live only (`1`) | Explicitly enables `/api/v2/live/*` routes on `live_server.py`. |
 | `CONFORMAINDIC_ALLOW_REMOTE_LIVE` | Remote live (`1`) | Required opt-in for binding `live_server.py` to non-loopback hosts. |
-| `LIVE_SESSION_LEDGER_PATH` | Remote live (required) | Persistent JSONL path for `fcntl.flock` global budget accounting. |
+| `UPSTASH_REDIS_REST_URL` / `TOKEN` | Remote live (Mode B, Render Free) | Exact HTTPS Upstash Redis REST endpoint and printable-ASCII secret token (preferred durable atomic Lua ledger on ephemeral Render Free; never set alongside `LIVE_SESSION_LEDGER_PATH`). |
+| `UPSTASH_REDIS_LEDGER_KEY` | Remote live (optional) | Redis hash key (default `viveka:cp44:judge_ledger`). |
+| `LIVE_SESSION_LEDGER_PATH` | Disk-backed live only | Persistent JSONL path for `fcntl.flock` accounting (do **not** use on Render Free or alongside Upstash). |
+| `LIVE_EXPIRES_AT_UTC` | Remote live (required) | Strict ISO-8601 UTC authorization expiry timestamp. |
 | `LIVE_GLOBAL_MAX_EST_INR` | Remote live (required) | Positive finite INR estimated-spend ceiling (`nan`/`inf` rejected). |
 | `CONFORMAINDIC_ENABLE_HSTS` | Optional (`1`) | Adds `Strict-Transport-Security` header behind HTTPS proxy. |
 | `CONFORMAINDIC_CORS_ORIGINS` | Optional | Comma-separated allowed CORS origins for split frontend/backend hosts. |
@@ -278,15 +287,21 @@ Test results below are preserved verbatim from their respective verified checkpo
 
 ## Demonstration & Screenshots
 
-### Cinematic Product Film *(CP43 — Pending Final Acceptance & Public URL)*
+### Cinematic Product Film *(03:00 · 1080p · External Google Drive Link)*
 
 <p align="center">
-  <img src="assets/release/viveka-film-thumbnail.png" alt="Viveka AI Final Cinematic Product Film Thumbnail (pending final acceptance and public hosting link)" width="760" />
+  <a href="https://drive.google.com/file/d/1ETozWBSnp2-Ck-hFbi6Dkn48x0PPwFhu/view?usp=sharing" target="_blank" rel="noopener noreferrer">
+    <img src="assets/release/viveka-film-thumbnail.png" alt="Viveka AI Product Film Thumbnail — click to watch 03:00 film on Google Drive" width="760" />
+  </a>
+</p>
+
+<p align="center">
+  <strong><a href="https://drive.google.com/file/d/1ETozWBSnp2-Ck-hFbi6Dkn48x0PPwFhu/view?usp=sharing" target="_blank" rel="noopener noreferrer">Watch Demo Film (03:00 · Google Drive) ↗</a></strong>
 </p>
 
 <p align="center">
   <sub>
-    <em>Concept / product film thumbnail from CP43 (180 s 1080p production completed locally; final acceptance &amp; public video link pending — large MP4 files are intentionally excluded from Git).</em>
+    <em>180 s 1080p product film hosted externally on Google Drive (large MP4 files are intentionally excluded from Git). Combines conceptual crystalline opening/closing footage, real offline app screen captures, prerecorded live evidence screenshots (CP40-L / CP41-P), and a short authentic live Bulbul Kannada audio excerpt (raw Bulbul audio is not redistributed separately per <code>C-04</code>).</em>
   </sub>
 </p>
 
@@ -311,7 +326,7 @@ Test results below are preserved verbatim from their respective verified checkpo
 - **Draft Indic UI translations:** Tamil, Hindi, and Kannada copy in `frontend/src/lib/i18n.ts` awaits native-speaker review; some secondary prose remains English.
 - **Single-clip / subset live scope:** Only `sarvam-prism` was smoke-checked across all `11/11` locales; other products were tested in specific subsets only.
 - **Provider & quota constraints:** Live endpoints depend on Sarvam availability, external quotas, and exhausted/separate one-shot ledgers; no programmatic balance query endpoint exists.
-- **Deployment & film pending:** Public CP44 hosting URL and CP43 public film hosting are pending final confirmation.
+- **Live Mode B separately gated:** Public offline preview ([`viveka-ai-lyart.vercel.app`](https://viveka-ai-lyart.vercel.app)) and demo film ([Google Drive](https://drive.google.com/file/d/1ETozWBSnp2-Ck-hFbi6Dkn48x0PPwFhu/view?usp=sharing)) are published; Render Free currently runs Mode A offline-only. Live Mode B remains disabled pending Redis ledger integrity verification and explicit owner activation.
 - **Content Studio & Voice Agents gaps:** Content Studio web-editor MP4 exports failed and the REST `15s` run failed automated text preservation (`publication = blocked`); Voice Agents Kannada closing regressed to English in manual dashboard simulation.
 
 **Future Work (Separate from Completed Scope):**

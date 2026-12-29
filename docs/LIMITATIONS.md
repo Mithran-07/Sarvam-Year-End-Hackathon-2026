@@ -22,7 +22,7 @@
 13. **Voice Agents Kannada regression:** Manual Indus `v2` simulation scored `2/3`; the targeted Kannada retest still ended with an English closing (`End Conversation` origin unknown). Zero live Tests API runs executed.
 
 ### Release, Hosting & IP Limitations
-14. **CP43 & CP44 pending:** Final public HTTPS hosting URL, judge-access delivery, and public cinematic film link are awaiting CP44 and CP43 completion.
+14. **Live Mode B separately gated:** Public offline preview ([`viveka-ai-lyart.vercel.app`](https://viveka-ai-lyart.vercel.app)), Playground ([`/playground`](https://viveka-ai-lyart.vercel.app/playground)), and the 03:00 demo film ([Google Drive](https://drive.google.com/file/d/1ETozWBSnp2-Ck-hFbi6Dkn48x0PPwFhu/view?usp=sharing)) are published. Render Free (`https://viveka-ai-v2.onrender.com`) currently runs Mode A offline-only; live Mode B remains disabled pending Redis ledger integrity verification and explicit owner activation. Free-tier Render instances sleep after ~15 min inactivity (~30–60 s cold start) and Upstash Free archives inactive DBs after ~30 days.
 15. **Root `LICENSE` withheld:** Pending owner confirmation of Sarvam ToS and hackathon IP rules (`C-06` / `OD-6`).
 16. **Repository binary weight:** Tracked assets total ~`88 MB` due to historical full-resolution story PNGs and visual-audit diff archives.
 
@@ -31,6 +31,6 @@
 - Freeze and execute an owner-approved held-out benchmark (Amazon MASSIVE 1.1 parallel splits across `en-US`, `kn-IN`, `ta-IN`, `hi-IN`, zero duplicate leakage).
 - Fit and certify per-language selective thresholds (`cal-A` → `cal-B`) and Mondrian APS conformal sets with paired-bootstrap confidence intervals.
 - Complete native-speaker review and full translation coverage for all Indic screens, Story bodies, and Lab tables.
-- Complete CP44 HTTPS deployment and CP43 public video hosting integration.
+- Complete owner review & gated Mode B live judge-access activation (if approved) using verified Upstash Redis Free atomic Lua ledger.
 - Re-run Voice Agents Tests API with localized closing enforcement and re-evaluate Content Studio terminology preservation (`dict_id`).
 - Add automated WCAG / VoiceOver accessibility checks and optimize legacy PNG archives.

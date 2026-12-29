@@ -4,11 +4,11 @@
 
 | Technical Claim | Primary Source / Code | Report / Artifact | Status |
 | --- | --- | --- | --- |
-| Dual-mode React 19 + Vite + Python architecture | `frontend/src/App.tsx`, `src/conformaindic/{web_adapter,live_server,viveka_v2_api,viveka_live}.py` | [`ARCHITECTURE.md`](ARCHITECTURE.md) | Verified from source |
+| Dual-mode React 19 + Vite + Python architecture | `frontend/src/App.tsx`, `src/conformaindic/{web_adapter,live_server,viveka_v2_api,viveka_live}.py`, `render.yaml`, `frontend/vercel.json` | [`ARCHITECTURE.md`](ARCHITECTURE.md) | Verified (Vercel + Render Free + Upstash Redis) |
 | Original Viveka AI geometric V-prism logo | `frontend/public/assets/icons/viveka-v-symbol{,-footer}.svg` | `assets/release/viveka-hero-banner.svg` | Exact original vector paths |
 | Raw `p_top` separated from rescaled `confidence` | `src/conformaindic/validation.py`, `src/conformaindic/prism_client.py` | [`PRISM_API_EVIDENCE.md`](PRISM_API_EVIDENCE.md) | Verified + unit tested |
 | Pure non-override `decide()` & blocked external actions | `src/conformaindic/governance/{contracts,decision,integrity}.py` | `tests/test_governance_a1_a2.py`, `test_cp41_release_readiness.py` | Verified from source |
-| Pre-body auth, brute-force throttle, `fcntl.flock` ledger | `src/conformaindic/live_server.py`, `src/conformaindic/viveka_live.py` | [`v2/CP41-RELEASE-READINESS-AND-APPROVAL-PACKAGE.md`](v2/CP41-RELEASE-READINESS-AND-APPROVAL-PACKAGE.md) | Verified + mocked E2E tested |
+| Pre-body auth, brute-force throttle, Upstash Redis Lua + `fcntl.flock` ledger | `src/conformaindic/live_server.py`, `src/conformaindic/viveka_live.py` | [`v2/CP41-RELEASE-READINESS-AND-APPROVAL-PACKAGE.md`](v2/CP41-RELEASE-READINESS-AND-APPROVAL-PACKAGE.md), `tests/test_cp47r_real_redis7.py` | Verified (incl. real Redis 7 Lua checks) |
 | CP40-L live verification (`8/8 HTTP 200`) | `docs/v2/cp40-live-evidence/cp40l_sanitized_evidence.json` | [`v2/CP40-L-LIVE-VERIFICATION-REPORT.md`](v2/CP40-L-LIVE-VERIFICATION-REPORT.md) | Historical live evidence |
 | CP41-P 5-product live acceptance (`11/11 ops HTTP 200`) | `docs/v2/cp41p-live-evidence/cp41p_sanitized_evidence.json` | `docs/v2/cp41p-live-evidence/wf{A,B,C1,C2}_*.png` | Historical live evidence |
 | 7-product individual historical smoke (`11/11` Prism locales) | `src/conformaindic/integrations/registry.py` | [`../PRODUCT-EVIDENCE.md`](../PRODUCT-EVIDENCE.md) | Historical exploratory smoke |
@@ -31,4 +31,5 @@
 | **Originality** | [`RESEARCH-METHODOLOGY.md`](RESEARCH-METHODOLOGY.md), `src/conformaindic/science/`, `governance/` | Strict separation of coverage ($\phi$), Clopper–Pearson selective risk ($R$), and Mondrian conformal set coverage ($1-\alpha$), paired with non-override governance and honest uncertified defaults. |
 | **Product Polish** | `assets/release/*.{svg,webp}`, `frontend/src/styles/` | Original emerald V-prism visual identity, light/dark modes, bundled OFL Indic fonts, immersive story & tour players, 4-language UI copy (draft Indic pending native review). |
 | **Reproducibility** | [`QUICKSTART.md`](QUICKSTART.md), `.env.example`, `requirements.txt`, `frontend/package-lock.json` | Single-command offline boot with zero API keys, deterministic fixtures, mocked HTTP test suite. |
-| **Technical Credibility** | [`SECURITY.md`](SECURITY.md), [`LIMITATIONS.md`](LIMITATIONS.md), `specs/` | Durable `fcntl.flock` ledger, pre-body auth, worker-digest preservation, explicit disclosure of failed checks & pending certification. |
+| Public offline preview & demo film entry points | [`viveka-ai-lyart.vercel.app`](https://viveka-ai-lyart.vercel.app), [`/playground`](https://viveka-ai-lyart.vercel.app/playground), [`Google Drive film (03:00)`](https://drive.google.com/file/d/1ETozWBSnp2-Ck-hFbi6Dkn48x0PPwFhu/view?usp=sharing) | [`DEMO-GUIDE.md`](DEMO-GUIDE.md) | Published (Mode B live separately gated) |
+| **Technical Credibility** | [`SECURITY.md`](SECURITY.md), [`LIMITATIONS.md`](LIMITATIONS.md), `specs/` | Upstash Redis Lua + `fcntl.flock` ledger, pre-body auth, worker-digest preservation, explicit disclosure of failed checks & pending certification. |

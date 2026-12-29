@@ -1,6 +1,8 @@
 # Viveka AI — Quick Start Guide
 
-> Run Viveka AI V2 **completely offline** with zero API keys, zero live network requests, and zero cost.
+> **Public Offline Preview:** [`https://viveka-ai-lyart.vercel.app`](https://viveka-ai-lyart.vercel.app) · **Playground:** [`https://viveka-ai-lyart.vercel.app/playground`](https://viveka-ai-lyart.vercel.app/playground) · **Demo Film (03:00):** [`Google Drive`](https://drive.google.com/file/d/1ETozWBSnp2-Ck-hFbi6Dkn48x0PPwFhu/view?usp=sharing)
+>
+> Run Viveka AI V2 **completely offline** with zero API keys, zero live network requests, and zero cost. Live Sarvam access (Mode B) is separately gated behind owner activation and Upstash Redis durable budgets.
 
 ## Prerequisites
 
@@ -89,6 +91,6 @@ SARVAM_API_KEY="<your-key>" \
 PYTHONPATH=src python3 -B -m conformaindic.live_server
 ```
 
-- For non-loopback hosting, `live_server.py` also requires `CONFORMAINDIC_ALLOW_REMOTE_LIVE=1` and `LIVE_ACCESS_TOKEN` (≥ 16 characters).
+- For non-loopback hosting (e.g., Render Free behind Vercel Hobby), `live_server.py` requires `CONFORMAINDIC_ALLOW_REMOTE_LIVE=1`, `LIVE_ACCESS_TOKEN` (≥ 16 characters), `LIVE_EXPIRES_AT_UTC`, finite positive `LIVE_GLOBAL_MAX_EST_INR`, and **either** `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` (required on ephemeral Render Free) **or** `LIVE_SESSION_LEDGER_PATH` (disk-backed hosts only — never set both).
 - Browser microphone capture (`Voice`) requires a secure context (`https://` or `http://localhost` / `127.0.0.1`).
 - Document AI defaults to `max_doc_ai_calls=0` unless `LIVE_SESSION_MAX_DOC_AI_CALLS` is explicitly set.
